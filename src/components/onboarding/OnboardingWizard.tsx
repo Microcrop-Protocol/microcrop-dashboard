@@ -1284,7 +1284,7 @@ export function OnboardingWizard() {
               {currentQuote && !plotCropReason && (
                 // type="button": inside the quote form, a default submit button would also send a
                 // second quote request on its way to the purchase step.
-                <Button type="button" className="flex-1" onClick={() => goTo('purchase')}>
+                <Button type="button" className="w-full sm:flex-1" onClick={() => goTo('purchase')}>
                   Continue to Purchase
                 </Button>
               )}
@@ -1359,7 +1359,7 @@ export function OnboardingWizard() {
               <Button variant="outline" className="w-full sm:w-auto" onClick={() => goTo('quote')} disabled={purchaseMutation.isPending}>
                 Back
               </Button>
-              <Button className="flex-1" onClick={() => submitIfReady('purchase', () => purchaseMutation.mutate())} disabled={purchaseMutation.isPending || Boolean(plotCropReason)}>
+              <Button className="w-full sm:flex-1" onClick={() => submitIfReady('purchase', () => purchaseMutation.mutate())} disabled={purchaseMutation.isPending || Boolean(plotCropReason)}>
                 {purchaseMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
                 Purchase Policy
               </Button>
