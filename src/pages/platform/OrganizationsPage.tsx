@@ -20,6 +20,7 @@ import { Search, Plus } from "lucide-react";
 import { CreateOrganizationDialog } from "@/components/platform/CreateOrganizationDialog";
 import { notifySuccess, notifyError } from "@/lib/notify";
 import type { AdminCreateOrganizationFormData } from "@/lib/validations/kyb";
+import { toArray } from "@/lib/api/envelope";
 
 const columns: ColumnDef<Organization>[] = [
   {
@@ -99,15 +100,6 @@ export default function OrganizationsPage() {
     queryKey: ["organizations"],
     queryFn: () => api.getOrganizations(),
   });
-
-  const toArray = <T,>(value: unknown): T[] => {
-    if (Array.isArray(value)) return value as T[];
-    if (value && typeof value === "object") {
-      const maybeData = (value as { data?: unknown }).data;
-      if (Array.isArray(maybeData)) return maybeData as T[];
-    }
-    return [];
-  };
 
   const handleCreateOrganization = async (data: AdminCreateOrganizationFormData) => {
     setIsCreating(true);

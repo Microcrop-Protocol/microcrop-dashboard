@@ -15,6 +15,7 @@ import { useCatalogue, useLivestockGate } from "@/hooks/useCatalogue";
 import { productLabel } from "@/lib/catalogue";
 import { LivestockNotOffered } from "@/components/catalogue/LivestockNotOffered";
 import type { CatalogueMarket } from "@/types/catalogue";
+import { toArray } from "@/lib/api/envelope";
 
 /**
  * A FUNCTION of the market, because the value column renders money. As a module-level constant
@@ -85,16 +86,6 @@ export default function HerdsPage() {
     enabled: !!orgId && marketResolved && !notOfferedIn,
   });
   const isLoading = herdsLoading || (!marketResolved && !notOfferedIn);
-
-  const toArray = <T,>(value: unknown): T[] => {
-    if (Array.isArray(value)) return value;
-    if (value && typeof value === "object") {
-      const record = value as Record<string, unknown>;
-      const nested = record.data ?? record.items ?? record.results;
-      if (Array.isArray(nested)) return nested as T[];
-    }
-    return [];
-  };
 
   const herds = toArray<Herd>(data?.data);
 

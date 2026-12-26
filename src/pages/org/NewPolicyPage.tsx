@@ -32,6 +32,7 @@ import {
   CatalogueUnknownNote,
 } from "@/components/catalogue/CatalogueOptions";
 import type { Farmer, Plot, CoverageType, Policy, PaymentInstructions } from "@/types";
+import { toArray } from "@/lib/api/envelope";
 
 const STEP_TITLES = ["Configure Policy", "Review & Create", "Collect Premium"];
 
@@ -83,15 +84,6 @@ export default function NewPolicyPage() {
     queryFn: () => api.getPlots(orgId),
     enabled: !!orgId,
   });
-
-  const toArray = <T,>(value: unknown): T[] => {
-    if (Array.isArray(value)) return value as T[];
-    if (value && typeof value === 'object') {
-      const maybeData = (value as { data?: unknown }).data;
-      if (Array.isArray(maybeData)) return maybeData as T[];
-    }
-    return [];
-  };
 
   const farmers = toArray<Farmer>(farmersData?.data);
   const plots = toArray<Plot>(plotsData?.data);

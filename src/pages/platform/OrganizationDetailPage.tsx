@@ -28,6 +28,7 @@ import { useMarketFor } from "@/hooks/useOrgMarket";
 import { formatMoney, formatMoneyCompact } from "@/lib/market";
 import { OrgCapabilitiesCard } from "@/components/platform/OrgCapabilitiesCard";
 import type { Policy, Payout, OnboardingStep } from "@/types";
+import { toArray } from "@/lib/api/envelope";
 
 // Keys MUST match the backend OnboardingStep enum; labels are human-friendly.
 // POOL_DEPLOYMENT is a legacy enum name. With Base retired there is no platform wallet to set
@@ -132,15 +133,6 @@ export default function OrganizationDetailPage() {
     queryFn: () => api.getOrgPayoutsAsPlatform(orgId!),
     enabled: !!orgId,
   });
-
-  const toArray = <T,>(value: unknown): T[] => {
-    if (Array.isArray(value)) return value as T[];
-    if (value && typeof value === 'object') {
-      const maybeData = (value as { data?: unknown }).data;
-      if (Array.isArray(maybeData)) return maybeData as T[];
-    }
-    return [];
-  };
 
   const policies = toArray<Policy>(policiesData?.data);
   const payouts = toArray<Payout>(payoutsData?.data);

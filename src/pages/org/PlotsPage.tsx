@@ -12,6 +12,7 @@ import { PieChart } from "@/components/charts/PieChart";
 import { useCatalogue } from "@/hooks/useCatalogue";
 import { productLabel } from "@/lib/catalogue";
 import type { CatalogueMarket } from "@/types/catalogue";
+import { toArray } from "@/lib/api/envelope";
 
 /** Built per catalogue so the crop column shows the market's label, not the enum value. */
 const buildColumns = (catalogue: CatalogueMarket | null): ColumnDef<Plot>[] => [
@@ -52,16 +53,6 @@ export default function PlotsPage() {
     queryFn: () => api.getPlots(orgId),
     enabled: !!orgId,
   });
-
-  const toArray = <T,>(value: unknown): T[] => {
-    if (Array.isArray(value)) return value;
-    if (value && typeof value === "object") {
-      const record = value as Record<string, unknown>;
-      const nested = record.data ?? record.items ?? record.results ?? record.plots;
-      if (Array.isArray(nested)) return nested as T[];
-    }
-    return [];
-  };
 
   const plots = toArray<Plot>(data?.data);
 
