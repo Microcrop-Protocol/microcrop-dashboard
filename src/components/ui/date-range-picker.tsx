@@ -63,7 +63,7 @@ export function DateRangePicker({
   };
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {presets && (
         <Select value={selectedPreset} onValueChange={handlePresetChange}>
           <SelectTrigger className="w-[140px]" aria-label="Select date range preset">

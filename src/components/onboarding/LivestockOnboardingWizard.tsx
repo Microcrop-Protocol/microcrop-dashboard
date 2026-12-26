@@ -657,15 +657,13 @@ export function LivestockOnboardingWizard() {
    */
   const renderConsentStep = () => (
     <Card>
-      {/* Card defaults to p-6 at every width, and the consent panel nests two more
-          levels of padding inside it, so the gutter narrows on phones. */}
-      <CardHeader className="px-4 sm:px-6">
+      <CardHeader>
         <CardTitle>Record Consent</CardTitle>
         <CardDescription>
           Record what this pastoralist has agreed to, and how that agreement was captured
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6 px-4 sm:px-6">
+      <CardContent className="space-y-6">
         {farmer ? (
           <FarmerConsentPanel farmerId={farmer.id} />
         ) : (

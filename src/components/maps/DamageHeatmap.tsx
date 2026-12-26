@@ -188,7 +188,7 @@ export function DamageHeatmap({ assessments, onAssessmentSelect, selectedAssessm
           <h3 className="font-semibold text-lg mb-2">Heatmap Unavailable</h3>
           <p className="text-muted-foreground text-sm">{mapError}</p>
           <p className="text-muted-foreground text-xs mt-2">
-            Set VITE_MAPBOX_TOKEN in your .env file to enable
+            Maps are unavailable for this organization. Contact MicroCrop support.
           </p>
         </div>
       </Card>

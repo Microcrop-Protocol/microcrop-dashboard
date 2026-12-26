@@ -105,7 +105,7 @@ export default function AcceptInvitationPage() {
   // Loading state
   if (isValidating) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-secondary/20 to-background p-4">
+      <div className="flex min-h-screen items-start justify-center bg-gradient-to-br sm:items-center from-background via-secondary/20 to-background p-4 py-8">
         <Card className="w-full max-w-md text-center">
           <CardContent className="py-12">
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" aria-hidden="true" />
@@ -119,7 +119,7 @@ export default function AcceptInvitationPage() {
   // Error state
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-secondary/20 to-background p-4">
+      <div className="flex min-h-screen items-start justify-center bg-gradient-to-br sm:items-center from-background via-secondary/20 to-background p-4 py-8">
         <Card className="w-full max-w-md text-center">
           <CardHeader>
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
@@ -150,7 +150,7 @@ export default function AcceptInvitationPage() {
   // Success state
   if (isSuccess) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-secondary/20 to-background p-4">
+      <div className="flex min-h-screen items-start justify-center bg-gradient-to-br sm:items-center from-background via-secondary/20 to-background p-4 py-8">
         <Card className="w-full max-w-md text-center">
           <CardHeader>
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success/10">
@@ -165,7 +165,7 @@ export default function AcceptInvitationPage() {
             <div className="rounded-lg bg-muted p-4 text-sm">
               <p className="font-medium">Account Details:</p>
               <p className="mt-2 text-muted-foreground">
-                Email: {invitation?.email}
+                Email: <span className="break-all">{invitation?.email}</span>
               </p>
               <p className="text-muted-foreground">
                 Organization: {invitation?.organizationName}
@@ -186,7 +186,7 @@ export default function AcceptInvitationPage() {
 
   // Form state
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-secondary/20 to-background p-4">
+    <div className="flex min-h-screen items-start justify-center bg-gradient-to-br sm:items-center from-background via-secondary/20 to-background p-4 py-8">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <Link to="/" className="mx-auto mb-4 inline-flex items-center gap-2">
@@ -209,14 +209,16 @@ export default function AcceptInvitationPage() {
           {/* Invitation Info */}
           <div className="mb-6 rounded-lg bg-muted p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 {invitation?.firstName?.[0]}{invitation?.lastName?.[0]}
               </div>
-              <div>
-                <p className="font-medium">
+              {/* An email address has no break opportunity, so without min-w-0 + break-all
+                  it sets the column's minimum width and pushes the box past the card. */}
+              <div className="min-w-0">
+                <p className="font-medium break-words">
                   {invitation?.firstName} {invitation?.lastName}
                 </p>
-                <p className="text-sm text-muted-foreground">{invitation?.email}</p>
+                <p className="break-all text-sm text-muted-foreground">{invitation?.email}</p>
               </div>
             </div>
           </div>

@@ -131,8 +131,8 @@ export function KYBDocumentUpload({
             )}
           >
             <CardContent className="p-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                <div className="min-w-0 flex-1">
                   <h4 className="font-medium">{labels[type] ?? documentTypeLabels[type] ?? type}</h4>
                   <p className="text-sm text-muted-foreground">
                     {onFile && !doc
@@ -143,9 +143,9 @@ export function KYBDocumentUpload({
 
                 {doc ? (
                   <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-2 rounded-md bg-muted px-3 py-2">
-                      <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                      <span className="text-sm">{doc.file.name}</span>
+                    <div className="flex min-w-0 items-center gap-2 rounded-md bg-muted px-3 py-2">
+                      <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="truncate text-sm" title={doc.file.name}>{doc.file.name}</span>
                       <span className="text-xs text-muted-foreground">
                         ({formatFileSize(doc.file.size)})
                       </span>

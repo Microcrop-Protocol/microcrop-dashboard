@@ -12,7 +12,12 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground",
+      // Scrollable, and left-aligned so the first tab is the one you see when it is.
+      // TabsTrigger is `whitespace-nowrap px-3` and cannot shrink or wrap, so a strip of
+      // three or more labels is wider than a 360px phone and used to push the whole page
+      // sideways. Same failure, same fix as the onboarding stepper: scroll the strip
+      // inside its own box rather than hide a tab, because each one is a route.
+      "inline-flex h-10 max-w-full items-center justify-start overflow-x-auto rounded-md bg-muted p-1 text-muted-foreground",
       className,
     )}
     {...props}

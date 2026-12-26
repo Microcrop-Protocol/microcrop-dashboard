@@ -431,7 +431,7 @@ export default function NewPolicyPage() {
                   </p>
                   <p className="mt-2 font-mono text-xs">Reference: {paymentRef}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <Button
                     variant="outline"
                     onClick={() => paymentMutation.mutate()}
@@ -463,7 +463,7 @@ export default function NewPolicyPage() {
                     policy from the policies list to collect the premium.
                   </p>
                 )}
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <Button
                     className="flex-1"
                     onClick={() => paymentMutation.mutate()}

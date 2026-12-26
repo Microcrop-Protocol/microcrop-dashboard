@@ -43,11 +43,13 @@ export const PieChart = memo(function PieChart({ data, title, className, height 
       <CardContent className={cn(!title && "pt-6")}>
         <ResponsiveContainer width="100%" height={height}>
           <RechartsPieChart>
-            <Pie data={chartData} cx="50%" cy="50%" innerRadius={innerRadius} outerRadius={innerRadius + 40} paddingAngle={2} dataKey="value" nameKey="name">
+            <Pie data={chartData} cx="50%" cy="50%" innerRadius="50%" outerRadius="80%" paddingAngle={2} dataKey="value" nameKey="name">
               {chartData.map((_, index) => <Cell key={`cell-${index}`} fill={colors[index % colors.length]} strokeWidth={0} />)}
             </Pie>
             <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} formatter={(value: number) => [value.toLocaleString(), ""]} />
-            {showLegend && <Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" iconSize={8} formatter={(value) => <span className="text-xs text-muted-foreground">{value}</span>} />}
+            {/* Percentages, not the old fixed 60/100px radii: a 200px pie was being drawn
+                into whatever the right-hand legend left of a 278px card, and clipped. */}
+            {showLegend && <Legend layout="horizontal" align="center" verticalAlign="bottom" iconType="circle" iconSize={8} formatter={(value) => <span className="text-xs text-muted-foreground">{value}</span>} />}
           </RechartsPieChart>
         </ResponsiveContainer>
       </CardContent>

@@ -208,7 +208,7 @@ export default function DocsPage() {
           </div>
         </div>
         <p className="text-base text-muted-foreground max-w-3xl leading-relaxed">
-          Integrate MicroCrop's parametric crop and livestock insurance capabilities into your platform. Use these endpoints to register farmers, request pricing, purchase coverage policies, and process automated mobile money claim payouts triggered by oracle climate data.
+          Integrate MicroCrop's parametric crop and livestock determinations into your platform. Use these endpoints to register farmers, request pricing, record cover, and receive signed loss determinations. Paying the farmer is your organization's obligation, settled off-platform: MicroCrop never holds or moves partner or farmer funds.
         </p>
         
         <div className="flex flex-wrap gap-4 pt-2">
@@ -220,7 +220,7 @@ export default function DocsPage() {
       </div>
 
       <Tabs defaultValue="auth" className="w-full">
-        <TabsList className="grid w-full grid-cols-5 h-12">
+        <TabsList className="h-12 w-full justify-start sm:grid sm:grid-cols-5">
           <TabsTrigger value="auth" className="flex items-center gap-2 text-sm"><Key className="h-4 w-4" /> Auth</TabsTrigger>
           <TabsTrigger value="farmers" className="flex items-center gap-2 text-sm"><Users className="h-4 w-4" /> Farmers</TabsTrigger>
           <TabsTrigger value="policies" className="flex items-center gap-2 text-sm"><FileText className="h-4 w-4" /> Policies</TabsTrigger>
@@ -280,7 +280,7 @@ export default function DocsPage() {
             <CardContent className="grid md:grid-cols-2 gap-8">
               <div className="space-y-6">
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  Creates a farmer record. A registered farmer profile is required before policies can be issued. The phone number provided serves as the destination for automated mobile money claim payouts.
+                  Creates a farmer record. A registered farmer profile is required before policies can be issued. The phone number is how the farmer is reached about their cover and is the account your organization settles to.
                 </p>
                 <div className="space-y-1">
                   <h4 className="font-semibold text-xs text-muted-foreground uppercase tracking-wider mb-2">Request Body</h4>
@@ -393,7 +393,7 @@ export default function DocsPage() {
             <CardContent className="grid md:grid-cols-2 gap-8">
               <div className="space-y-6">
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  Transitions a pending policy to active. Run this request after confirming premium settlement. Active policies monitor climate parameters via network oracles to initiate automated payouts.
+                  Transitions a pending policy to active. Run this request after confirming premium settlement. An active policy is monitored against its index, and a breach produces a signed determination of what is owed. Settling it is your organization's obligation.
                 </p>
                 <div className="space-y-1">
                   <h4 className="font-semibold text-xs text-muted-foreground uppercase tracking-wider mb-2">URL Parameters</h4>
@@ -423,7 +423,7 @@ export default function DocsPage() {
             </CardHeader>
             <CardContent className="space-y-6">
               <p className="text-sm text-muted-foreground leading-relaxed">
-                MicroCrop uses webhooks to notify external systems when state changes occur asynchronously, such as oracle validation events and mobile money claim executions. Configure your endpoint URL and signing secret, and review delivery attempts, in the Developers settings panel.
+                MicroCrop uses webhooks to notify external systems when state changes occur asynchronously, such as a determination being signed or a policy changing state. Configure your endpoint URL and signing secret, and review delivery attempts, in the Developers settings panel.
               </p>
               <Button asChild variant="outline" size="sm">
                 <Link to="/org/developers?tab=webhooks">
