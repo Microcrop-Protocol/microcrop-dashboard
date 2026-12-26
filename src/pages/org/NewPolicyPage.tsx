@@ -32,7 +32,7 @@ import {
   CatalogueUnknownNote,
 } from "@/components/catalogue/CatalogueOptions";
 import type { Farmer, Plot, CoverageType, Policy, PaymentInstructions } from "@/types";
-import { toArray } from '@/lib/api/envelope';
+import { toArray } from "@/lib/api/envelope";
 
 const STEP_TITLES = ["Configure Policy", "Review & Create", "Collect Premium"];
 

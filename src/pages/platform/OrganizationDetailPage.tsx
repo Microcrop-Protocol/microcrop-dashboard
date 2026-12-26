@@ -28,7 +28,7 @@ import { useMarketFor } from "@/hooks/useOrgMarket";
 import { formatMoney, formatMoneyCompact } from "@/lib/market";
 import { OrgCapabilitiesCard } from "@/components/platform/OrgCapabilitiesCard";
 import type { Policy, Payout, OnboardingStep } from "@/types";
-import { toArray } from '@/lib/api/envelope';
+import { toArray } from "@/lib/api/envelope";
 
 // Keys MUST match the backend OnboardingStep enum; labels are human-friendly.
 // POOL_DEPLOYMENT is a legacy enum name. With Base retired there is no platform wallet to set

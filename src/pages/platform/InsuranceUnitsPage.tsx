@@ -15,7 +15,7 @@ import { useMarketFilter } from "@/hooks/useMarketFilter";
 import { divisionLabelForFilter, type MarketFilter } from "@/lib/market-filter";
 import { formatMoney, marketOrNull } from "@/lib/market";
 import { seasonShortLabel } from "@/lib/insurance-unit-market";
-import { toArray } from '@/lib/api/envelope';
+import { toArray } from "@/lib/api/envelope";
 
 // NDVI baselines & premium rates are Prisma Decimals that arrive as strings and
 // may be null on sparse rows — render an em dash instead of a literal "NaN".

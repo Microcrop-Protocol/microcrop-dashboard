@@ -28,7 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { toArray } from '@/lib/api/envelope';
+import { toArray } from "@/lib/api/envelope";
 
 /**
  * Three states, not two. `acceptedAt == null` means the person was invited but never set

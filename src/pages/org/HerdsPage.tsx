@@ -15,7 +15,7 @@ import { useCatalogue, useLivestockGate } from "@/hooks/useCatalogue";
 import { productLabel } from "@/lib/catalogue";
 import { LivestockNotOffered } from "@/components/catalogue/LivestockNotOffered";
 import type { CatalogueMarket } from "@/types/catalogue";
-import { toArray } from '@/lib/api/envelope';
+import { toArray } from "@/lib/api/envelope";
 
 /**
  * A FUNCTION of the market, because the value column renders money. As a module-level constant

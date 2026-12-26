@@ -20,7 +20,7 @@ import { Search, Plus } from "lucide-react";
 import { CreateOrganizationDialog } from "@/components/platform/CreateOrganizationDialog";
 import { notifySuccess, notifyError } from "@/lib/notify";
 import type { AdminCreateOrganizationFormData } from "@/lib/validations/kyb";
-import { toArray } from '@/lib/api/envelope';
+import { toArray } from "@/lib/api/envelope";
 
 const columns: ColumnDef<Organization>[] = [
   {

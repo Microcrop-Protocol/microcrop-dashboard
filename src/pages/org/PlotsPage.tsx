@@ -12,7 +12,7 @@ import { PieChart } from "@/components/charts/PieChart";
 import { useCatalogue } from "@/hooks/useCatalogue";
 import { productLabel } from "@/lib/catalogue";
 import type { CatalogueMarket } from "@/types/catalogue";
-import { toArray } from '@/lib/api/envelope';
+import { toArray } from "@/lib/api/envelope";
 
 /** Built per catalogue so the crop column shows the market's label, not the enum value. */
 const buildColumns = (catalogue: CatalogueMarket | null): ColumnDef<Plot>[] => [
