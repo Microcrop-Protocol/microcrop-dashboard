@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   getPaymentStatusByRef: vi.fn(),
   getCatalogue: vi.fn(),
   getMyOrganization: vi.fn(),
+  getMyCapabilities: vi.fn(),
 }));
 
 vi.mock('@/lib/api', () => ({ api: mocks }));
@@ -128,13 +129,23 @@ async function reachPlotStep() {
   await screen.findByLabelText(/plot name/i);
 }
 
+/** …→ plot → walk, landing on the review step. */
+async function reachReviewStep() {
+  await reachPlotStep();
+  await fillPlotForm();
+  fireEvent.click(screen.getByRole('button', { name: /create plot/i }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Finish walk' }));
+  await screen.findByRole('button', { name: /re-walk boundary/i });
+}
+
 /** …→ plot → walk → review, landing on the quote step with no quote yet. */
 async function reachQuoteStep() {
   await reachPlotStep();
   await fillPlotForm();
   fireEvent.click(screen.getByRole('button', { name: /create plot/i }));
   fireEvent.click(await screen.findByRole('button', { name: 'Finish walk' }));
-  fireEvent.click(await screen.findByRole('button', { name: /confirm boundary/i }));
+  // Review ends the visit; Add cover is the opt-in continuation into the coverage steps.
+  fireEvent.click(await screen.findByRole('button', { name: /add cover/i }));
   await screen.findByRole('button', { name: /get quote/i });
 }
 
@@ -148,6 +159,11 @@ async function reachPaymentStep() {
 }
 
 beforeEach(() => {
+  // The crop coverage steps exist only for an org that sells crop cover; Review ends the
+  // visit for one that does not. These suites drive the selling flow, so they say so.
+  mocks.getMyCapabilities.mockReset().mockResolvedValue({
+    capabilities: [{ capability: 'CROP_UNDERWRITING', enabled: true }],
+  });
   mocks.getCatalogue.mockReset().mockResolvedValue({ markets: [KE_CATALOGUE] });
   mocks.getMyOrganization.mockReset().mockResolvedValue({ id: 'org-ke', countryCode: 'KE' });
   mocks.registerFarmer.mockReset().mockResolvedValue({
@@ -174,8 +190,11 @@ describe('OnboardingWizard stepper', () => {
   it('renders every step as a button and marks the current one', async () => {
     renderWizard();
     const nav = screen.getByRole('navigation', { name: /onboarding progress/i });
+    // The coverage steps appear once CROP_UNDERWRITING resolves; until then the strip ends
+    // at Review, which is all an org that does not sell cover ever sees.
+    await waitFor(() =>
+      expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(STEP_TITLES));
     const buttons = within(nav).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual(STEP_TITLES);
     expect(stepButton('Register')).toHaveAttribute('aria-current', 'step');
     expect(buttons.filter((b) => b.hasAttribute('aria-current'))).toHaveLength(1);
   });
@@ -522,7 +541,7 @@ describe('OnboardingWizard stepper', () => {
     renderWizard();
     const nav = screen.getByRole('navigation', { name: /onboarding progress/i });
     const live = within(nav).getAllByRole('status')[0];
-    expect(live).toHaveTextContent('Step 1 of 9: Register');
+    await waitFor(() => expect(live).toHaveTextContent('Step 1 of 9: Register'));
     fireEvent.click(stepButton('Quote'));
     expect(live).toHaveTextContent('Step 7 of 9: Quote');
     fireEvent.click(stepButton('Plot'));
@@ -583,7 +602,7 @@ describe('OnboardingWizard stepper', () => {
   it('survives pressing every action on every step in a scrambled order', async () => {
     renderWizard();
     await waitFor(() => expect(screen.getByLabelText(/^county/i)).toBeInTheDocument());
-    const actions = /register farmer|confirm identity verification|create plot|get quote|purchase policy|send .* request|^continue$|confirm boundary|re-walk boundary/i;
+    const actions = /register farmer|confirm identity verification|create plot|get quote|purchase policy|send .* request|^continue$|^finish$|add cover|re-walk boundary/i;
     let pressed = 0;
     for (const title of ['Purchase', 'Payment', 'Quote', 'Review', 'Boundary', 'Verify', 'Plot', 'Consent', 'Register', 'Purchase']) {
       fireEvent.click(stepButton(title));
@@ -597,5 +616,59 @@ describe('OnboardingWizard stepper', () => {
     }
     expect(pressed).toBeGreaterThan(5);
     for (const fn of writes()) expect(fn).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * OBSERVATION WITHOUT COVERAGE. Registering a farmer and capturing their plot is a service of
+ * its own; Quote, Purchase and Payment are a different one. An organization that does not hold
+ * CROP_UNDERWRITING is never shown the coverage steps and its visit ends at Review — and one
+ * that does hold it is OFFERED cover there rather than carried into it.
+ */
+describe('OnboardingWizard observation without coverage', () => {
+  function withoutCoverCapability() {
+    mocks.getMyCapabilities.mockReset().mockResolvedValue({
+      capabilities: [{ capability: 'CROP_UNDERWRITING', enabled: false }],
+    });
+  }
+
+  it('ends the stepper at Review when the org does not sell cover', async () => {
+    withoutCoverCapability();
+    renderWizard();
+    const nav = screen.getByRole('navigation', { name: /onboarding progress/i });
+    await waitFor(() =>
+      expect(within(nav).getAllByRole('button').map((b) => b.textContent))
+        .toEqual(['Register', 'Consent', 'Verify', 'Plot', 'Boundary', 'Review']));
+    expect(within(nav).queryByRole('button', { name: /^Quote/ })).not.toBeInTheDocument();
+    expect(within(nav).getAllByRole('status')[0]).toHaveTextContent('Step 1 of 6: Register');
+  });
+
+  it('offers Finish and no cover on the review step when the org does not sell cover', async () => {
+    withoutCoverCapability();
+    renderWizard();
+    await reachReviewStep();
+
+    expect(screen.getByRole('button', { name: /^finish$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /add cover/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/that is everything observation needs/i)).toBeInTheDocument();
+  });
+
+  it('offers cover as a choice beside Finish when the org does sell cover', async () => {
+    renderWizard();
+    await reachReviewStep();
+
+    expect(screen.getByRole('button', { name: /^finish$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /add cover/i })).toBeInTheDocument();
+    // Still on Review: nothing has been quoted and no request has been made.
+    expect(mocks.getPolicyQuote).not.toHaveBeenCalled();
+  });
+
+  it('does not price anything when the agent finishes at review', async () => {
+    renderWizard();
+    await reachReviewStep();
+    fireEvent.click(screen.getByRole('button', { name: /^finish$/i }));
+
+    expect(mocks.getPolicyQuote).not.toHaveBeenCalled();
+    expect(mocks.purchasePolicy).not.toHaveBeenCalled();
   });
 });

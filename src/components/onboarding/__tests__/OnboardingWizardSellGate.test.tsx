@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   purchasePolicy: vi.fn(),
   getCatalogue: vi.fn(),
   getMyOrganization: vi.fn(),
+  getMyCapabilities: vi.fn(),
 }));
 
 vi.mock('@/lib/api', () => ({ api: mocks }));
@@ -101,11 +102,16 @@ async function reachQuoteStep(crop: RegExp) {
   fireEvent.click(screen.getByRole('button', { name: /create plot/i }));
 
   fireEvent.click(await screen.findByRole('button', { name: 'Finish walk' }));
-  fireEvent.click(await screen.findByRole('button', { name: /confirm boundary/i }));
+  fireEvent.click(await screen.findByRole('button', { name: /add cover/i }));
   await screen.findByText('Insurance Coverage');
 }
 
 beforeEach(() => {
+  // The crop coverage steps exist only for an org that sells crop cover; Review ends the
+  // visit for one that does not. These suites drive the selling flow, so they say so.
+  mocks.getMyCapabilities.mockReset().mockResolvedValue({
+    capabilities: [{ capability: 'CROP_UNDERWRITING', enabled: true }],
+  });
   mocks.getCatalogue.mockReset().mockResolvedValue({ markets: [KE_CATALOGUE] });
   mocks.getMyOrganization.mockReset().mockResolvedValue({ id: 'org-ke', countryCode: 'KE' });
   mocks.registerFarmer.mockReset().mockResolvedValue({
@@ -173,7 +179,7 @@ describe('OnboardingWizard sell gate', () => {
     // Quote step: the alert explains why, and nothing beneath it contradicts it.
     fireEvent.click(screen.getByRole('button', { name: /create plot/i }));
     fireEvent.click(await screen.findByRole('button', { name: 'Finish walk' }));
-    fireEvent.click(await screen.findByRole('button', { name: /confirm boundary/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /add cover/i }));
     await screen.findByText('Insurance Coverage');
     expect(screen.getByRole('alert')).toHaveTextContent(/pricing not configured yet/i);
     expect(screen.queryByText(/It can be quoted and sold/)).not.toBeInTheDocument();

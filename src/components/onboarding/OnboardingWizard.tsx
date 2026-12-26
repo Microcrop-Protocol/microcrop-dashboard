@@ -38,6 +38,8 @@ import {
   type FieldStepState,
 } from './step-access';
 import { FarmerConsentPanel } from '@/components/farmers/FarmerConsentPanel';
+import { useCapability } from '@/hooks/useCapabilities';
+import { CAPABILITY } from '@/lib/capability';
 import { useOrgMarket } from '@/hooks/useOrgMarket';
 import {
   formatMoney as formatMarketMoney,
@@ -99,6 +101,23 @@ const STEPS = [
 ] as const;
 
 type StepId = (typeof STEPS)[number]['id'];
+
+/**
+ * OBSERVATION ENDS AT REVIEW; COVERAGE IS A CONTINUATION.
+ *
+ * Registering a farmer and walking their plot is the observation service and stands on its
+ * own — a partner who does not sell cover still needs the plot on the map. Quote, Purchase
+ * and Payment are the coverage service, and until this split they were steps 7, 8 and 9 of
+ * one compulsory run: an agent onboarding for observation was carried into a premium quote
+ * with no way to stop, and the whole page was gated on CROP_UNDERWRITING, so a partner
+ * without it could not register a farmer at all.
+ *
+ * STEPS stays whole and canonical. The coverage steps are a SUFFIX of it, so an index into
+ * the observation prefix is the same index into STEPS, and every `stepIndex(...)` call, the
+ * stepper's `onSelect` and `visitedSteps` keep meaning what they meant. Hiding the tail is
+ * all that changes.
+ */
+const OBSERVATION_LAST: StepId = 'review';
 
 /**
  * Steps are addressed by name, not by ordinal. Inserting the consent step shifted
@@ -527,6 +546,26 @@ export function OnboardingWizard() {
     if (!busy) setCurrentStep(stepIndex(id));
   };
 
+  // ── Coverage: offered, never compulsory ─────────────────
+  //
+  // Whether the coverage steps exist for this organization at all is a CAPABILITY question,
+  // not a per-visit one: an org that does not sell crop cover has no use for Quote, Purchase
+  // or Payment on any visit, and one that does sells on every visit. So the tail is shown
+  // exactly when CROP_UNDERWRITING is held, and within it the stepper stays as freely
+  // navigable as step-access.ts says every step must be — prerequisites are enforced at
+  // SUBMIT, never by hiding a step. Gating the tail on a per-visit opt-in instead would have
+  // made Quote unreachable until a boundary existed, which contradicts that design.
+  //
+  // What makes coverage OPTIONAL is Review: it now ends the visit on its own terms, with
+  // Finish beside Add cover, instead of a Confirm that only led onward.
+  //
+  // The page itself no longer requires the capability: observation is the service underneath
+  // it, and the route's farmer:create / plot:create permissions already say who may onboard.
+  const canSellCover = useCapability(CAPABILITY.CROP_UNDERWRITING).state === 'enabled';
+  const visibleSteps = canSellCover
+    ? STEPS
+    : STEPS.slice(0, stepIndex(OBSERVATION_LAST) + 1);
+
   /**
    * Start a step's action only when nothing it needs is missing; otherwise make no request and
    * say what is missing instead. `start` runs at most once until its mutation settles.
@@ -569,7 +608,7 @@ export function OnboardingWizard() {
 
   const renderStepper = () => (
     <OnboardingStepper
-      steps={STEPS}
+      steps={visibleSteps}
       currentIndex={currentStep}
       busy={busy}
       isComplete={(id) => fieldStepDone(id, doneState, visited)}
@@ -726,13 +765,15 @@ export function OnboardingWizard() {
    */
   const renderConsentStep = () => (
     <Card>
-      <CardHeader>
+      {/* Card defaults to p-6 at every width, and the consent panel nests two more
+          levels of padding inside it, so the gutter narrows on phones. */}
+      <CardHeader className="px-4 sm:px-6">
         <CardTitle>Record Consent</CardTitle>
         <CardDescription>
           Record what this farmer has agreed to, and how that agreement was captured
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-6 px-4 sm:px-6">
         {farmer ? (
           <FarmerConsentPanel farmerId={farmer.id} />
         ) : (
@@ -1045,13 +1086,40 @@ export function OnboardingWizard() {
                 </Button>
               </>
             ) : (
-              <div className="flex gap-3">
-                <Button variant="outline" onClick={() => goTo('walk')}>
-                  Re-walk Boundary
-                </Button>
-                <Button className="flex-1" onClick={() => goTo('quote')}>
-                  Confirm Boundary
-                </Button>
+              <div className="space-y-3">
+                {/* Observation is complete here. Cover is a separate service and a separate
+                    decision, so it is offered — never walked into. */}
+                <SavedRecordNote>
+                  The plot is registered and its boundary is saved. That is everything
+                  observation needs; this farmer can be monitored from now on.
+                </SavedRecordNote>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    variant="outline"
+                    className="w-full sm:w-auto"
+                    onClick={() => goTo('walk')}
+                  >
+                    Re-walk Boundary
+                  </Button>
+                  <Button
+                    variant={canSellCover ? 'outline' : 'default'}
+                    className="w-full sm:flex-1"
+                    onClick={() => navigate(`/org/farmers/${farmer?.id}`)}
+                  >
+                    Finish
+                  </Button>
+                  {canSellCover && (
+                    <Button className="w-full sm:flex-1" onClick={() => goTo('quote')}>
+                      Add cover
+                    </Button>
+                  )}
+                </div>
+                {canSellCover && (
+                  <p className="text-xs text-muted-foreground">
+                    Cover is optional. Finishing here leaves the plot registered and
+                    monitored, with no policy and no premium.
+                  </p>
+                )}
               </div>
             )}
           </>
