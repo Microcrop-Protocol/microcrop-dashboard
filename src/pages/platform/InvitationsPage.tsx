@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ColumnDef } from '@tanstack/react-table';
 import { notifySuccess, notifyError } from '@/lib/notify';
 import type { OrgAdminInvitation, InvitationStatus } from '@/types';
+import { toArray } from '@/lib/api/envelope';
 
 export default function InvitationsPage() {
   const queryClient = useQueryClient();
@@ -29,15 +30,6 @@ export default function InvitationsPage() {
     queryKey: ['invitations'],
     queryFn: () => api.getOrgInvitations(),
   });
-
-  const toArray = <T,>(value: unknown): T[] => {
-    if (Array.isArray(value)) return value as T[];
-    if (value && typeof value === 'object') {
-      const maybeData = (value as { data?: unknown }).data;
-      if (Array.isArray(maybeData)) return maybeData as T[];
-    }
-    return [];
-  };
 
   const resendMutation = useMutation({
     mutationFn: (invitationId: string) => api.sendOrgAdminInvitation(invitationId),

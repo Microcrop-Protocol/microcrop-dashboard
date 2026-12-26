@@ -6,6 +6,7 @@
  */
 
 import { apiClient } from './client';
+import { toArray } from './envelope';
 import {
   normalizeDamageAnalytics,
   normalizeFarmersAnalytics,
@@ -54,15 +55,6 @@ import type {
   PlatformAnalyticsQuery,
 } from '@/types';
 
-const toArray = <T>(value: unknown): T[] => {
-  if (Array.isArray(value)) return value as T[];
-  if (value && typeof value === 'object') {
-    const record = value as Record<string, unknown>;
-    const nested = record.data ?? record.items ?? record.results ?? record.plots;
-    if (Array.isArray(nested)) return nested as T[];
-  }
-  return [];
-};
 
 const toNumber = (value: unknown): number => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : 0;

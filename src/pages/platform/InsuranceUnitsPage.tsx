@@ -15,6 +15,7 @@ import { useMarketFilter } from "@/hooks/useMarketFilter";
 import { divisionLabelForFilter, type MarketFilter } from "@/lib/market-filter";
 import { formatMoney, marketOrNull } from "@/lib/market";
 import { seasonShortLabel } from "@/lib/insurance-unit-market";
+import { toArray } from '@/lib/api/envelope';
 
 // NDVI baselines & premium rates are Prisma Decimals that arrive as strings and
 // may be null on sparse rows — render an em dash instead of a literal "NaN".
@@ -118,15 +119,6 @@ export default function InsuranceUnitsPage() {
       notifyError(err, "Couldn't create the insurance unit.");
     }
   });
-
-  const toArray = <T,>(value: unknown): T[] => {
-    if (Array.isArray(value)) return value as T[];
-    if (value && typeof value === "object") {
-      const maybeData = (value as { data?: unknown }).data;
-      if (Array.isArray(maybeData)) return maybeData as T[];
-    }
-    return [];
-  };
 
   const units = toArray<InsuranceUnit>(data?.data);
 

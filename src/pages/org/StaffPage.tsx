@@ -28,6 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { toArray } from '@/lib/api/envelope';
 
 /**
  * Three states, not two. `acceptedAt == null` means the person was invited but never set
@@ -86,16 +87,6 @@ export default function StaffPage() {
   });
 
   // Guard against a non-array response so DataTable's `.map` can't break.
-  const toArray = <T,>(value: unknown): T[] => {
-    if (Array.isArray(value)) return value as T[];
-    if (value && typeof value === "object") {
-      const record = value as Record<string, unknown>;
-      const nested = record.data ?? record.items ?? record.results;
-      if (Array.isArray(nested)) return nested as T[];
-    }
-    return [];
-  };
-
   const staffList = toArray<User>(staff);
 
   const copyLink = async (url: string) => {
