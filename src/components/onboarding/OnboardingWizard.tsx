@@ -562,7 +562,12 @@ export function OnboardingWizard() {
   // The page itself no longer requires the capability: observation is the service underneath
   // it, and the route's farmer:create / plot:create permissions already say who may onboard.
   const canSellCover = useCapability(CAPABILITY.CROP_UNDERWRITING).state === 'enabled';
-  const visibleSteps = canSellCover
+  //
+  // `currentStep` is also consulted so the strip can never be shorter than the step being
+  // shown. The capability resolves a tick after the first render, and a wizard restored onto
+  // a coverage step in that tick would otherwise read "Step 7 of 6" against a strip with no
+  // seventh entry.
+  const visibleSteps = canSellCover || currentStep > stepIndex(OBSERVATION_LAST)
     ? STEPS
     : STEPS.slice(0, stepIndex(OBSERVATION_LAST) + 1);
 
