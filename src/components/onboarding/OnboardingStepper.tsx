@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Check, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { BUSY_REASON } from './step-access';
@@ -37,6 +37,14 @@ interface OnboardingStepperProps<Id extends string> {
  * `aria-disabled` is used instead of `disabled` so a waiting step stays focusable and its
  * reason can be read. The "Step N of M" line is a live region, so a screen-reader user who
  * opens a step hears which screen they are now on.
+ *
+ * ON A PHONE the strip SCROLLS; it does not shrink and it does not collapse. Nine 36px
+ * circles plus eight connector margins need ~452px, and the wizard's `max-w-2xl` shell
+ * inside the layout's `p-4` leaves ~327px on a 375px screen — so the row used to push the
+ * whole page sideways and clip the step the agent was on. Every step is a button the agent
+ * navigates with, so replacing them with a progress bar below `sm` would have removed that
+ * navigation on the one device the field actually uses. Instead the row scrolls inside its
+ * own box and the current step is scrolled into view whenever it changes.
  */
 export function OnboardingStepper<Id extends string>({
   steps, currentIndex, isComplete, busy = false, onSelect, className, listClassName,
@@ -45,6 +53,14 @@ export function OnboardingStepper<Id extends string>({
   // The step the agent tried while a request was in flight, and the step they were on. The
   // notice disappears when the request settles, and belongs to the step the agent was on.
   const [tried, setTried] = useState<{ index: number; from: number } | null>(null);
+  const currentRef = useRef<HTMLButtonElement | null>(null);
+
+  // Keep the step the agent is on visible when the strip is wider than the screen. Optional
+  // call: jsdom does not implement scrollIntoView, and a test that renders the stepper should
+  // not fail over it.
+  useEffect(() => {
+    currentRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [currentIndex]);
 
   const triedStep = busy && tried && tried.from === currentIndex ? steps[tried.index] : undefined;
 
@@ -53,7 +69,8 @@ export function OnboardingStepper<Id extends string>({
       <p className="mb-3 text-sm text-muted-foreground" role="status" aria-live="polite">
         Step {currentIndex + 1} of {steps.length}: {steps[currentIndex]?.title}
       </p>
-      <ol className={cn('flex items-center', listClassName)}>
+      {/* `-mx-1 px-1` lets the row scroll edge to edge without clipping focus rings. */}
+      <ol className={cn('-mx-1 flex items-center overflow-x-auto px-1 pb-1', listClassName)}>
         {steps.map((step, index) => {
           const Icon = step.icon;
           const isCurrent = index === currentIndex;
@@ -68,14 +85,16 @@ export function OnboardingStepper<Id extends string>({
               className={cn(
                 'flex items-center',
                 index < steps.length - 1 && 'flex-1',
-                index < steps.length - 1 && 'after:mx-2 after:h-0.5 after:flex-1 after:bg-border',
+                index < steps.length - 1 &&
+                  'after:mx-1 after:h-0.5 after:w-4 after:flex-1 after:shrink-0 after:bg-border lg:after:mx-2',
                 isCompleted && 'after:bg-primary',
               )}
             >
               <button
                 type="button"
+                ref={isCurrent ? currentRef : undefined}
                 className={cn(
-                  'group flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                  'group flex shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                   waiting ? 'cursor-wait' : !isCurrent && 'cursor-pointer',
                 )}
                 aria-current={isCurrent ? 'step' : undefined}
@@ -97,7 +116,8 @@ export function OnboardingStepper<Id extends string>({
                   className={cn(
                     'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
                     isCompleted && 'border-primary bg-primary text-primary-foreground',
-                    isCurrent && 'border-primary bg-background text-primary animate-pulse ring-4 ring-primary/20',
+                    isCurrent &&
+                      'border-primary bg-background text-primary ring-4 ring-primary/20 animate-pulse motion-reduce:animate-none',
                     !isCompleted && !isCurrent && 'border-muted-foreground/25 bg-background text-muted-foreground/50',
                     !isCurrent && !waiting && 'group-hover:ring-4 group-hover:ring-primary/20',
                   )}

@@ -15,14 +15,26 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const mocks = vi.hoisted(() => ({
   registerFarmer: vi.fn(),
   fieldVerifyKyc: vi.fn(),
+  getMyCapabilities: vi.fn(),
 }));
 
 vi.mock('@/lib/api', () => ({
   api: {
     registerFarmer: mocks.registerFarmer,
     fieldVerifyKyc: mocks.fieldVerifyKyc,
+    getMyCapabilities: mocks.getMyCapabilities,
   },
 }));
+
+// The capability query is skipped without an org on the user, and a skipped query resolves
+// to `unknown`, not to a grant — so the wizard would stop at Review. The other onboarding
+// suites already stand up this user; this one needed it once the coverage steps became
+// capability-dependent.
+vi.mock('@/stores/authStore', () => {
+  const state = { user: { id: 'u1', role: 'ORG_FIELD_AGENT', organizationId: 'org-ke' } };
+  const useAuthStore = (selector?: (s: unknown) => unknown) => (selector ? selector(state) : state);
+  return { useAuthStore };
+});
 
 vi.mock('@/lib/notify', () => ({
   notifySuccess: vi.fn(),
@@ -99,6 +111,11 @@ async function registerAFarmer() {
 }
 
 beforeEach(() => {
+  // The crop coverage steps exist only for an org that sells crop cover; Review ends the
+  // visit for one that does not. These suites drive the selling flow, so they say so.
+  mocks.getMyCapabilities.mockReset().mockResolvedValue({
+    capabilities: [{ capability: 'CROP_UNDERWRITING', enabled: true }],
+  });
   mocks.registerFarmer.mockReset().mockResolvedValue(FARMER);
   mocks.fieldVerifyKyc.mockReset().mockResolvedValue({ id: 'farmer-1', kycStatus: 'APPROVED' });
 });
@@ -109,9 +126,10 @@ describe('OnboardingWizard consent step', () => {
     expect(screen.getByText('Consent')).toBeInTheDocument();
   });
 
-  it('reports the step count including the consent step', () => {
+  it('reports the step count including the consent step', async () => {
     renderWizard();
-    expect(screen.getByText(/Step 1 of 9: Register/)).toBeInTheDocument();
+    // "of 9" only once CROP_UNDERWRITING resolves: without it the wizard ends at Review.
+    expect(await screen.findByText(/Step 1 of 9: Register/)).toBeInTheDocument();
   });
 
   /**

@@ -90,7 +90,9 @@ function ConsentDocumentRow({
   const grantedButUnusable = doc.status === 'GRANTED' && !doc.documentApproved;
 
   return (
-    <div className="rounded-lg border p-4 space-y-4">
+    // Padding compounds: layout p-4 + card p-6 + this row + the document block. On a 320px
+    // screen that chain left ~184px for a SHA-256 hash, so it tightens on mobile.
+    <div className="rounded-lg border p-3 sm:p-4 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-medium break-words">{doc.documentId}</p>
@@ -207,9 +209,10 @@ function ConsentDocumentRow({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Button
               variant="destructive"
+              className="w-full sm:w-auto"
               disabled={isBusy}
               onClick={() =>
                 onWithdraw({ documentId: doc.documentId, reason: reason.trim() || undefined })
@@ -220,6 +223,7 @@ function ConsentDocumentRow({
             </Button>
             <Button
               variant="outline"
+              className="w-full sm:w-auto"
               disabled={isBusy}
               onClick={() => { setWithdrawing(false); setReason(''); }}
             >
@@ -233,8 +237,13 @@ function ConsentDocumentRow({
             <legend className="text-sm font-medium">
               How was this consent captured?
             </legend>
+            {/* Captured by a field agent on a phone, so each option is a full-width 44px
+                row rather than a 16px dot with a label beside it. */}
             {CONSENT_METHOD_OPTIONS.map((option) => (
-              <div key={option.value} className="flex items-center gap-2">
+              <div
+                key={option.value}
+                className="flex min-h-11 items-center gap-3 rounded-md -mx-2 px-2 hover:bg-muted/50"
+              >
                 <input
                   type="radio"
                   id={`${doc.documentId}-${option.value}`}
@@ -242,11 +251,11 @@ function ConsentDocumentRow({
                   value={option.value}
                   checked={method === option.value}
                   onChange={() => setMethod(option.value)}
-                  className="h-4 w-4"
+                  className="h-5 w-5 shrink-0"
                 />
                 <Label
                   htmlFor={`${doc.documentId}-${option.value}`}
-                  className="font-normal cursor-pointer"
+                  className="flex-1 cursor-pointer py-2 font-normal leading-snug"
                 >
                   {option.label}
                 </Label>
@@ -292,8 +301,9 @@ function ConsentDocumentRow({
             </p>
           )}
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Button
+              className="w-full sm:w-auto"
               disabled={isBusy || !method}
               onClick={() =>
                 method &&
@@ -313,6 +323,7 @@ function ConsentDocumentRow({
             {canWithdraw(doc.status) && (
               <Button
                 variant="outline"
+                className="w-full sm:w-auto"
                 disabled={isBusy}
                 onClick={() => { setWithdrawing(true); setReason(''); }}
               >
