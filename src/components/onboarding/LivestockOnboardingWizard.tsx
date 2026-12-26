@@ -889,7 +889,7 @@ export function LivestockOnboardingWizard() {
                 </FormItem>
               )} />
 
-              <div className="rounded-lg bg-muted/50 p-4 border grid grid-cols-2 gap-4">
+              <div className="rounded-lg bg-muted/50 p-4 border grid gap-4 sm:grid-cols-2">
                 <div>
                   <div className="text-sm text-muted-foreground">Calculated TLU</div>
                   <div className="text-2xl font-bold">{tlu == null ? '—' : tlu.toFixed(2)}</div>
@@ -1091,7 +1091,7 @@ export function LivestockOnboardingWizard() {
                 {farmer ? `${farmer.firstName} ${farmer.lastName} (${farmer.phoneNumber})` : '—'}
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <h4 className="text-sm font-medium text-muted-foreground mb-1">Herd</h4>
                 <p className="font-medium">{herd?.name ?? '—'}</p>
