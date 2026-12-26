@@ -1276,8 +1276,8 @@ export function OnboardingWizard() {
             )}
 
             {renderSubmitBlocked('quote', 'get a quote', hasErrors(quoteForm.formState.errors))}
-            <div className="flex gap-3">
-              <Button type="submit" variant={currentQuote ? 'outline' : 'default'} disabled={quoteMutation.isPending || Boolean(plotCropReason)} className={currentQuote ? '' : 'w-full'}>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button type="submit" variant={currentQuote ? 'outline' : 'default'} disabled={quoteMutation.isPending || Boolean(plotCropReason)} className={currentQuote ? 'w-full sm:w-auto' : 'w-full'}>
                 {quoteMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
                 {currentQuote ? 'Recalculate' : 'Get Quote'}
               </Button>
@@ -1355,8 +1355,8 @@ export function OnboardingWizard() {
           ) : (
             <>
             {renderSubmitBlocked('purchase', 'purchase the policy')}
-            <div className="flex gap-3">
-              <Button variant="outline" onClick={() => goTo('quote')} disabled={purchaseMutation.isPending}>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button variant="outline" className="w-full sm:w-auto" onClick={() => goTo('quote')} disabled={purchaseMutation.isPending}>
                 Back
               </Button>
               <Button className="flex-1" onClick={() => submitIfReady('purchase', () => purchaseMutation.mutate())} disabled={purchaseMutation.isPending || Boolean(plotCropReason)}>
@@ -1415,13 +1415,16 @@ export function OnboardingWizard() {
                     <span>{soldUnderLabel(policy?.catalogueStatus)}</span>
                   </div>
                 )}
-                <div className="flex justify-between items-center">
+                {/* Stacks on a phone: the label plus a 200px-capped input needs ~295px of
+                    the ~296px a 360px screen leaves, and overflows outright at 320px. This is
+                    where the agent types the farmer's mobile-money number. */}
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-muted-foreground">Phone Number</span>
-                  <Input 
-                    value={paymentPhone} 
-                    onChange={(e) => setPaymentPhone(e.target.value)} 
+                  <Input
+                    value={paymentPhone}
+                    onChange={(e) => setPaymentPhone(e.target.value)}
                     placeholder={market?.phoneExample ?? ''}
-                    className="max-w-[200px]"
+                    className="w-full sm:max-w-[200px]"
                   />
                 </div>
                 <div className="flex justify-between font-bold border-t pt-2">
