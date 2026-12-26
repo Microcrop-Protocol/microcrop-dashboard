@@ -91,7 +91,7 @@ export default function PlotsPage() {
           <CardHeader className="pb-2">
             <CardTitle className="text-base">Plot Locations</CardTitle>
           </CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="p-0 sm:p-0">
             <div className="h-[300px] p-4 pt-0 sm:h-[400px] md:h-[500px]">
               <PlotMap 
                 plots={plots} 

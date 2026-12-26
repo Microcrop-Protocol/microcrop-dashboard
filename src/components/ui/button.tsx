@@ -18,9 +18,12 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-11 px-4 py-2",
-        sm: "h-10 rounded-md px-3",
+        // 44px on touch viewports, current density from `sm` up. These two sizes carry
+        // every row action, pagination control and back arrow in the dashboard (70 call
+        // sites), and 40px is under the minimum target on the phones field agents use.
+        sm: "h-11 rounded-md px-3 sm:h-10",
         lg: "h-11 rounded-md px-8",
-        icon: "h-10 w-10",
+        icon: "h-11 w-11 sm:h-10 sm:w-10",
       },
     },
     defaultVariants: {

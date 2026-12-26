@@ -57,12 +57,14 @@ export default function PolicyDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
+      {/* Mirrors the FarmerDetailPage header: wrap below sm, never squeeze the back
+          button, and let a long policy number break instead of pushing the badge off. */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <Button variant="ghost" size="icon" className="shrink-0" asChild>
           <Link to="/org/policies"><ArrowLeft className="h-4 w-4" /></Link>
         </Button>
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold">{policy.policyNumber}</h1>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-bold break-words">{policy.policyNumber}</h1>
           <p className="text-muted-foreground">
             {policy.farmerName} • {policy.plotName}
             {/* The plot's crop, from the payload's `plot.cropType`, labelled or as its raw code. */}
