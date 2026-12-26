@@ -118,8 +118,8 @@ export default function OrgKybReviewPage() {
           return (
             <Card key={org.id}>
               <CardHeader>
-                <div className="flex items-start justify-between gap-4">
-                  <div>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                  <div className="min-w-0">
                     <CardTitle className="text-base">{org.name}</CardTitle>
                     <CardDescription>
                       {org.type} · Reg {org.registrationNumber ?? 'not yet provided'}
@@ -145,7 +145,7 @@ export default function OrgKybReviewPage() {
                       </Badge>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {org.contactPerson} · {org.contactEmail} · {org.contactPhone}
+                      <span className="break-all">{org.contactPerson} · {org.contactEmail} · {org.contactPhone}</span>
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1">

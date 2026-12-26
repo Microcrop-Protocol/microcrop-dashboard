@@ -43,7 +43,7 @@ export default function ForgotPasswordPage() {
 
   if (isSubmitted) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-secondary/20 to-background p-4">
+      <div className="flex min-h-screen items-start justify-center bg-gradient-to-br sm:items-center from-background via-secondary/20 to-background p-4 py-8">
         <Card className="w-full max-w-md text-center">
           <CardHeader>
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
@@ -71,7 +71,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-secondary/20 to-background p-4">
+    <div className="flex min-h-screen items-start justify-center bg-gradient-to-br sm:items-center from-background via-secondary/20 to-background p-4 py-8">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-4 text-center">
           <img

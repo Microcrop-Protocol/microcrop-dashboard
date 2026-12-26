@@ -175,10 +175,10 @@ export function PlotMap({ plots, onPlotSelect, selectedPlotId }: PlotMapProps) {
       <Card className="h-full flex items-center justify-center bg-muted">
         <div className="text-center p-8">
           <div className="text-4xl mb-4">🗺️</div>
-          <h3 className="font-semibold text-lg mb-2">Map Unavailable</h3>
+          <h3 className="font-semibold text-lg mb-2">Map unavailable</h3>
           <p className="text-muted-foreground text-sm">{mapError}</p>
           <p className="text-muted-foreground text-xs mt-2">
-            Set VITE_MAPBOX_TOKEN in your .env file to enable
+            Maps are unavailable for this organization. Contact MicroCrop support.
           </p>
         </div>
       </Card>
