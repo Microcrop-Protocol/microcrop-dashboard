@@ -15,22 +15,25 @@ import type { CatalogueMarket } from "@/types/catalogue";
 import { toArray } from "@/lib/api/envelope";
 
 /**
- * An NDVI cell with no reading. A bare "-" told a partner nothing. Eligibility is the first
- * reason: monitoring only queues plots with a policy that is ACTIVE *and* premiumPaid
- * (`satellite-monitoring.service.js` monitorAllActivePlots), the batch is a cron rather than an
- * on-demand job, and nothing enqueues at onboarding or at activation.
+ * An NDVI cell with no reading. A bare "-" told a partner nothing.
  *
- * But eligibility is NOT sufficient, and the copy must not imply it is. On 2026-12-29 production
- * had no NDVI provider credentials at all, so `fetchNDVI` returned null for every plot and an
- * eligible plot would still have shown nothing. Telling a partner "buy cover and a reading
- * appears" would have sent them to do exactly that, for nothing. The wording therefore states
- * the precondition and explicitly declines to promise the outcome.
+ * This copy previously said a plot "becomes eligible for monitoring once it has a policy that is
+ * active with the premium recorded as paid". That was true of the backend at the time and is no
+ * longer: `satellite-monitoring.service.js` monitorAllPlots now queues every plot of an active
+ * organisation, because observation does not sit on the money path. Saying cover is required
+ * would now send a partner to sell a policy to fix something a policy does not fix.
+ *
+ * Being queued is still NOT sufficient, and the copy must not imply it is. The batch is a cron
+ * (every five days), nothing enqueues at onboarding or activation, and on 2026-12-29 production
+ * had no NDVI provider credentials at all, so `fetchNDVI` returned null for every plot. The
+ * wording therefore declines to promise the outcome and routes a persistently empty cell back
+ * to MicroCrop, which is where the remaining causes live.
  */
 const NO_READING_REASON =
-  'No satellite reading. A plot becomes eligible for monitoring once it has a policy that is ' +
-  'active with the premium recorded as paid, and readings then arrive on a schedule rather ' +
-  'than immediately. Eligibility does not guarantee a reading — if an eligible plot stays ' +
-  'empty, that is a platform issue to raise with MicroCrop, not something you can resolve.';
+  'No satellite reading yet. Every plot is queued for monitoring on a schedule — cover is not ' +
+  'required, so this does not mean anything is missing from the plot or the policy. Being ' +
+  'queued does not guarantee a reading: if a plot stays empty across several cycles, that is a ' +
+  'platform issue to raise with MicroCrop, not something you can resolve.';
 
 /** Built per catalogue so the crop column shows the market's label, not the enum value. */
 const buildColumns = (catalogue: CatalogueMarket | null): ColumnDef<Plot>[] => [
