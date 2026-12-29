@@ -458,11 +458,11 @@ export default function DocsPage() {
                 </h3>
                 <p className="text-sm text-muted-foreground">
                   This is the shape of the retired settlement event, kept so existing
-                  integrations can still decode historical deliveries. The settlement itself ran
-                  on Base and paid out through the named mobile-money provider; both are
-                  retired. MicroCrop no longer settles payouts or moves money, and new cover is
-                  not expected to emit this event. Values below are placeholders, not a real
-                  payout.
+                  integrations can still decode historical deliveries. What is retired is the
+                  path: MicroCrop moving USDC on Base and off-ramping it to mobile money. The
+                  provider named below is not itself retired. MicroCrop no longer settles
+                  payouts or moves money, and new cover is not expected to emit this event.
+                  Values below are placeholders, not a real payout.
                 </p>
                 <CodeBlock code={webhookPayloadJson} />
               </div>
