@@ -332,7 +332,7 @@ export default function DocsPage() {
                   <div className="border rounded-md px-4 py-2 bg-slate-50/50">
                     <ParamRow name="farmerId" type="string" required={true} description="Unique ID of the registered farmer." />
                     <ParamRow name="plotId" type="string" required={false} description="Target farm plot identifier." />
-                    <ParamRow name="sumInsured" type="number" required={true} description="Maximum liability settlement payout (KES)." />
+                    <ParamRow name="sumInsured" type="number" required={true} description="Maximum liability — the payout ceiling for this policy, in the market's own currency." />
                     <ParamRow name="coverageType" type="string" required={true} description="Risk profile: DROUGHT, FLOOD, or BOTH." />
                     <ParamRow name="durationDays" type="number" required={true} description="Coverage timeline length in days (30 to 365)." />
                   </div>
@@ -436,8 +436,8 @@ export default function DocsPage() {
                 <h4 className="font-semibold text-xs text-muted-foreground uppercase tracking-wider mb-2">Event Types Supported</h4>
                 <div className="border rounded-md px-4 py-2 bg-slate-50/50">
                   <EventRow name="payout.executed" description="Legacy (Base settlement only): a payout MicroCrop settled on Base. Base is retired, so new cover does not emit it; paying the farmer is the insurer's obligation, settled off-platform." />
-                  <EventRow name="policy.activated" description="A pending policy premium payment was verified and coverage has begun." />
-                  <EventRow name="policy.expired" description="A policy's active term has completed without triggering a climate claim." />
+                  <EventRow name="policy.activated" description="A pending policy was activated by your organization and coverage has begun. MicroCrop does not collect or verify the premium; activation reflects your own confirmation. Policies activated in a test environment involve no payment." />
+                  <EventRow name="policy.expired" description="A policy's active term ended without a determination that triggered a payout." />
                 </div>
               </div>
 

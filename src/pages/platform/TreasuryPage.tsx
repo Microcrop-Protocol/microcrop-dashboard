@@ -41,8 +41,8 @@ function BaseRetiredTreasury() {
           <h2 className="mb-2 text-lg font-semibold">There is no platform treasury</h2>
           <p className="max-w-md text-center text-muted-foreground">
             The treasury was a contract on Base, which MicroCrop no longer uses. On Stellar, MicroCrop never
-            holds funds: insurers collect premiums and settle claims themselves, and MicroCrop verifies and
-            records the outcome.
+            holds funds: partners collect premiums and pay farmers themselves. MicroCrop records the signed
+            determination and the partner's own, unverified report of having settled it.
           </p>
         </CardContent>
       </Card>

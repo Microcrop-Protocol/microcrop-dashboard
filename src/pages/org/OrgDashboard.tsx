@@ -8,6 +8,8 @@ import { StatCard } from "@/components/dashboard/StatCard";
 import { ActivityFeed } from "@/components/dashboard/ActivityFeed";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, FileText, DollarSign, Wallet, TrendingUp, ShieldAlert, Clock, ArrowRight } from "lucide-react";
+import { isBaseSettlementEnabled } from "@/lib/explorer";
+import { statCount, statMoney } from "@/lib/org-stats";
 import { Button } from "@/components/ui/button";
 
 export default function OrgDashboard() {
@@ -35,6 +37,10 @@ export default function OrgDashboard() {
   // rather than asserting Kenyan shillings — see lib/market.
   const { market } = useOrgMarket();
   const formatCurrency = (value: number) => formatMoneyCompact(value, market);
+
+  /** Absent is not zero, and a numeric string is a number. See lib/org-stats.ts. */
+  const money = (value: number | string | null | undefined) => statMoney(value, formatCurrency);
+  const count = statCount;
 
   return (
     <div className="space-y-6">
@@ -64,8 +70,8 @@ export default function OrgDashboard() {
                 </p>
                 <p className="text-muted-foreground">
                   {kyb.kybStatus === "PENDING_REVIEW"
-                    ? "We'll email you once your documents are reviewed. Policy creation and reserve funding unlock after approval."
-                    : "Submit your KYB documents to unlock policy creation and reserve funding."}
+                    ? "We'll email you once your documents are reviewed. Policy creation unlocks after approval."
+                    : "Submit your KYB documents to unlock policy creation."}
                 </p>
               </div>
             </div>
@@ -82,17 +88,26 @@ export default function OrgDashboard() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <StatCard title="Total Farmers" value={stats?.totalFarmers?.toLocaleString() ?? 0} icon={Users} />
-        <StatCard title="Active Policies" value={stats?.activePolicies?.toLocaleString() ?? 0} icon={FileText} />
+        {/*
+          * No Loss Ratio tile. `lossRatio` is read as a PERCENT here and as a FRACTION at
+          * FinancialsPage.tsx:35 and OrganizationDetailPage.tsx:249, which both multiply by
+          * 100 — so one of the three is wrong by a factor of 100 and nothing in the repo
+          * settles which. `lib/platform-analytics.ts:26-27` also requires the server to compute
+          * the ratio on a USDC basis or send null, and `/dashboard/org/overview` is not
+          * confirmed to. Printing either reading on the first page a partner sees is a
+          * guess with a decimal point on it. FinancialsPage still shows the figure; this tile
+          * comes back when the unit and the basis are confirmed against a live call.
+          */}
+        <StatCard title="Total Farmers" value={count(stats?.totalFarmers)} icon={Users} />
+        <StatCard title="Active Policies" value={count(stats?.activePolicies)} icon={FileText} />
+        <StatCard title="Premiums" value={money(stats?.totalPremiums)} icon={Wallet} />
         <StatCard
-          title="Loss Ratio"
-          value={`${(stats?.lossRatio ?? 0).toFixed(1)}%`}
-          subtitle="Current period"
-          icon={TrendingUp}
+          title={isBaseSettlementEnabled() ? "Payouts" : "Payouts (legacy Base)"}
+          value={money(stats?.totalPayouts)}
+          subtitle={isBaseSettlementEnabled() ? undefined : "Recorded on Base before it was retired"}
+          icon={DollarSign}
         />
-        <StatCard title="Premiums" value={formatCurrency(stats?.totalPremiums ?? 0)} icon={Wallet} />
-        <StatCard title="Payouts" value={formatCurrency(stats?.totalPayouts ?? 0)} icon={DollarSign} />
-        <StatCard title="Fees" value={formatCurrency(stats?.totalFees ?? 0)} icon={TrendingUp} />
+        <StatCard title="Fees" value={money(stats?.totalFees)} icon={TrendingUp} />
       </div>
 
       <Card>

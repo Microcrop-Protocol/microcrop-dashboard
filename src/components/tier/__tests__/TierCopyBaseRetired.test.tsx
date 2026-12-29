@@ -48,6 +48,18 @@ describe('with Base retired (default)', () => {
     expect(tier1UpgradeBody()).toMatch(/does not settle/);
   });
 
+  it('the Tier 1 copy never claims MicroCrop verifies the payment', () => {
+    // It said "MicroCrop verifies and records it on Stellar". There is no code path that can
+    // express "MicroCrop verified this" — `verificationStatus` is a one-valued enum and
+    // `verifiedByMicrocrop` is a hardcoded false — so the plan page must not say otherwise.
+    // This pins the property, not the sentence: reword freely, just never claim verification.
+    expect(TIER1_NO_SETTLEMENT_BODY).not.toMatch(/MicroCrop verifies/i);
+    expect(TIER1_NO_SETTLEMENT_BODY).toMatch(/does not verify|cannot confirm|unverified/i);
+    // Nor may it claim the amount owed is on-chain. The notary anchors a hash of the signed
+    // determination; the amount is derived from the policy's own terms off-chain.
+    expect(TIER1_NO_SETTLEMENT_BODY).not.toMatch(/owes? on Stellar|owed on Stellar/i);
+  });
+
   it('the Tier 1 plan card carries no upsell', () => {
     vi.stubEnv('VITE_BASE_SETTLEMENT_ENABLED', '');
     renderCard();

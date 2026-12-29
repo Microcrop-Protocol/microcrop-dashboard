@@ -162,10 +162,19 @@ export const TIER1_UPGRADE_BODY =
  * switched off the backend refuses Tier 2 upgrades, quotes and sales (409 BASE_RETIRED), so the
  * upsell above would sell a product that cannot be bought. These replace it while the switch is
  * off; VITE_BASE_SETTLEMENT_ENABLED=true restores the original copy.
+ *
+ * This copy must never claim MicroCrop verifies a payment: `verificationStatus` is a one-valued
+ * enum and `verifiedByMicrocrop` is a hardcoded `false` (see the note on
+ * `PartnerSettlementReport` in types/index.ts). It must also not claim the AMOUNT is on-chain —
+ * the notary anchors a hash of the signed determination; the amount owed is derived from the
+ * policy's own terms off-chain, and nothing is submitted on-chain for Tier 1. "Partner", not
+ * "insurer": an organisation may be a cooperative or an MGA, not only an INSURER.
  */
 export const TIER1_NO_SETTLEMENT_BODY =
-  'MicroCrop does not settle payouts. Paying the farmer is the insurer\'s obligation, settled ' +
-  'off-platform; MicroCrop verifies and records it on Stellar.';
+  'MicroCrop does not settle payouts. Paying the farmer is the partner\'s obligation, settled ' +
+  'off-platform. MicroCrop signs each determination, anchors a hash of it, calculates the ' +
+  'amount the policy owes from its own terms, and stores the partner\'s own report of having ' +
+  'settled it. MicroCrop does not verify that report and cannot confirm the farmer was paid.';
 export const TIER2_RETIRED_NOTE =
   'Determination & Settlement was a Base plan. Base is retired, so no new cover can be sold ' +
   'under it; existing cover stays readable.';
