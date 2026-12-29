@@ -1,9 +1,10 @@
 /**
  * A plot with no reading must say why, and a column that cannot populate must not exist.
  *
- * Registering a plot does NOT start satellite monitoring: `monitorAllActivePlots` only queues
- * plots whose policies include one that is ACTIVE and premiumPaid, and the batch is a cron with
- * nothing enqueuing at onboarding or activation. A bare "-" sent partners looking for a fault.
+ * Registering a plot does NOT immediately produce a reading: `monitorAllPlots` queues every
+ * plot of an active organisation — cover is NOT required, since observation is not on the money
+ * path — but the batch is a cron with nothing enqueuing at onboarding or activation, and a
+ * reading also needs an NDVI provider. A bare "-" sent partners looking for a fault.
  *
  * The "Temp (°C)" column was worse: `latestTemperature` comes from the newest WeatherEvent row,
  * and the only writer of WeatherEvent in the backend is the demo seeder. It populated in the
@@ -65,16 +66,19 @@ describe('plot readings', () => {
 
     await screen.findByText('Upper field');
     const cell = await waitFor(() => {
-      const el = document.querySelector('[title*="becomes eligible for monitoring"]');
+      const el = document.querySelector('[title*="queued for monitoring"]');
       expect(el).not.toBeNull();
       return el as HTMLElement;
     });
     expect(cell.textContent).toBe('—');
     const title = cell.getAttribute('title') ?? '';
-    expect(title).toMatch(/active with the premium recorded as paid/i);
-    // It must state the precondition WITHOUT promising a reading. Production had no NDVI
-    // provider credentials, so an eligible plot still showed nothing; copy saying "buy cover
-    // and a reading appears" would have sent partners to spend money for nothing.
+    // The copy must NOT make cover the precondition. It said so until the backend stopped
+    // gating the monitor on an ACTIVE, premiumPaid policy; leaving it would send a partner to
+    // sell a policy to fix something a policy does not fix.
+    expect(title).toMatch(/cover is not required/i);
+    expect(title).not.toMatch(/premium/i);
+    // And it must still decline to promise a reading: production had no NDVI provider
+    // credentials, so a queued plot can show nothing for reasons the partner cannot act on.
     expect(title).toMatch(/does not guarantee a reading/i);
   });
 
@@ -83,7 +87,7 @@ describe('plot readings', () => {
     renderPage();
 
     await waitFor(() => expect(screen.getByText('0.62')).toBeInTheDocument());
-    expect(document.querySelector('[title*="becomes eligible for monitoring"]')).toBeNull();
+    expect(document.querySelector('[title*="queued for monitoring"]')).toBeNull();
   });
 
   it('has no temperature column, because nothing in production writes one', async () => {
