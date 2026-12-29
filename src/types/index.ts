@@ -465,13 +465,27 @@ export interface OrgAdminInvitation {
   createdAt: string;
 }
 
+/**
+ * `GET /dashboard/org/overview`. Every field is nullable because the response shape is NOT
+ * confirmed against a live authenticated call, and the dashboard must not turn an absent
+ * figure into a confident zero — `lib/platform-analytics.ts` states the rule for the platform
+ * side and this is the partner side of it. A "0" payout tile asserts that nothing was paid
+ * out, and a "0.0%" loss ratio asserts an actuarial result; neither is something the
+ * dashboard has grounds to say from `undefined`. Render absent values as an em dash.
+ */
 export interface OrganizationStats {
-  totalFarmers: number;
-  activePolicies: number;
-  totalPremiums: number;
-  totalPayouts: number;
-  totalFees: number;
-  lossRatio: number;
+  totalFarmers: number | string | null;
+  activePolicies: number | string | null;
+  totalPremiums: number | string | null;
+  totalPayouts: number | string | null;
+  totalFees: number | string | null;
+  /**
+   * UNIT UNCONFIRMED. Read as a percent by one caller and as a fraction by two others, which
+   * multiply by 100 (`FinancialsPage.tsx:35`, `OrganizationDetailPage.tsx:249`), so one of
+   * them is wrong by a factor of 100. Do not add a third reading; confirm it against a live
+   * authenticated call first.
+   */
+  lossRatio: number | string | null;
 }
 
 // Farmer Types

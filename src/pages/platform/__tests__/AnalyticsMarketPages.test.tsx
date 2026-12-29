@@ -189,7 +189,10 @@ describe('PayoutsAnalyticsPage', () => {
   it('shows absent payout amounts as a dash, not "USDC 0"', async () => {
     mocks.getPayoutsAnalytics.mockResolvedValue(payouts({ totalUsdc: null, avgUsdc: null }));
     renderAt(<PayoutsAnalyticsPage />, '/platform/analytics/payouts');
-    await screen.findByText('Total Paid (USDC)');
+    // Base is retired by default, so the tile is labelled as the legacy figure it is — the
+    // same switch PlatformDashboard and RevenueAnalyticsPage already carry.
+    await screen.findByText('Legacy (Base) payouts (USDC)');
+    expect(screen.queryByText('Total Paid (USDC)')).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('20')).toBeInTheDocument());
     expect(screen.queryByText(/USDC 0/)).not.toBeInTheDocument();
     expect(screen.getAllByText('—')).toHaveLength(2);

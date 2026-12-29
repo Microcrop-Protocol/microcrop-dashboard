@@ -26,6 +26,7 @@ import { isSimulatedPayout, isSimulatedPolicy } from "@/lib/simulated";
 import { SimulatedBadge } from "@/components/ui/simulated-badge";
 import { useMarketFor } from "@/hooks/useOrgMarket";
 import { formatMoney, formatMoneyCompact } from "@/lib/market";
+import { statCount, statMoney } from "@/lib/org-stats";
 import { OrgCapabilitiesCard } from "@/components/platform/OrgCapabilitiesCard";
 import type { Policy, Payout, OnboardingStep } from "@/types";
 import { toArray } from "@/lib/api/envelope";
@@ -239,16 +240,16 @@ export default function OrganizationDetailPage() {
 
       {/* KPI Row */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <StatCard title="Farmers" value={stats?.totalFarmers?.toLocaleString() ?? 0} icon={Users} />
-        <StatCard title="Active Policies" value={stats?.activePolicies?.toLocaleString() ?? 0} icon={FileText} />
-        <StatCard title="Premiums" value={formatCurrency(stats?.totalPremiums ?? 0)} icon={Wallet} />
-        <StatCard title="Payouts" value={formatCurrency(stats?.totalPayouts ?? 0)} icon={DollarSign} />
-        <StatCard title="Fees" value={formatCurrency(stats?.totalFees ?? 0)} icon={TrendingDown} />
-        <StatCard 
-          title="Loss Ratio" 
-          value={`${((stats?.lossRatio ?? 0) * 100).toFixed(0)}%`}
-          className={stats?.lossRatio && stats.lossRatio > 0.8 ? "border-error" : ""}
-        />
+        {/*
+          * Absent is not zero, and there is no Loss Ratio tile: the field's unit is read as a
+          * fraction here and as a percent on the partner dashboard, so one reading is wrong by
+          * a factor of 100. See lib/org-stats.ts.
+          */}
+        <StatCard title="Farmers" value={statCount(stats?.totalFarmers)} icon={Users} />
+        <StatCard title="Active Policies" value={statCount(stats?.activePolicies)} icon={FileText} />
+        <StatCard title="Premiums" value={statMoney(stats?.totalPremiums, formatCurrency)} icon={Wallet} />
+        <StatCard title="Payouts" value={statMoney(stats?.totalPayouts, formatCurrency)} icon={DollarSign} />
+        <StatCard title="Fees" value={statMoney(stats?.totalFees, formatCurrency)} icon={TrendingDown} />
       </div>
 
       {/* Onboarding Stepper */}

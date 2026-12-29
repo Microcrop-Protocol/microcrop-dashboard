@@ -5,6 +5,7 @@ import { AreaChart } from "@/components/charts/AreaChart";
 import { PieChart } from "@/components/charts/PieChart";
 import { SettlementBreakdownCard } from "@/components/payouts/SettlementBreakdownCard";
 import { AnalyticsHeader } from "@/components/platform/AnalyticsHeader";
+import { isBaseSettlementEnabled } from "@/lib/explorer";
 import { Card, CardContent } from "@/components/ui/card";
 import { DollarSign, Hash, TrendingUp, CheckCircle } from "lucide-react";
 import { useState } from "react";
@@ -60,8 +61,9 @@ export default function PayoutsAnalyticsPage() {
       {/* KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Total Paid (USDC)"
+          title={isBaseSettlementEnabled() ? "Total Paid (USDC)" : "Legacy (Base) payouts (USDC)"}
           value={isLoading ? "—" : formatUsdcCompact(data?.totalUsdc)}
+          subtitle={isBaseSettlementEnabled() ? undefined : "Settled on Base before it was retired"}
           icon={DollarSign}
         />
         <StatCard
