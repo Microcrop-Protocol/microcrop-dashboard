@@ -39,7 +39,7 @@ export function FarmerKycDecision({ farmer }: { farmer: Farmer }) {
       notifySuccess(
         vars.status === 'APPROVED' ? 'KYC approved' : 'KYC rejected',
         vars.status === 'APPROVED'
-          ? `${farmer.firstName} ${farmer.lastName} can now be sold policies.`
+          ? `KYC approved for ${farmer.firstName} ${farmer.lastName}. This is one requirement for selling a policy.`
           : `${farmer.firstName} ${farmer.lastName} cannot be sold policies until KYC is re-submitted.`,
       );
     },
@@ -54,14 +54,18 @@ export function FarmerKycDecision({ farmer }: { farmer: Farmer }) {
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between gap-4">
-          <CardTitle className="text-base">KYC Verification</CardTitle>
+          <CardTitle className="text-base">KYC decision</CardTitle>
           <StatusBadge variant={getStatusVariant(farmer.kycStatus)}>{farmer.kycStatus}</StatusBadge>
         </div>
       </CardHeader>
+      {/* "Approved by your organization", not "verified": this status is set by the partner's
+          own staff via updateFarmerKyc. MicroCrop did not verify the farmer. */}
       <CardContent className="space-y-4">
         {farmer.kycStatus === 'APPROVED' ? (
           <p className="text-sm text-muted-foreground">
-            This farmer is verified and can be sold policies.
+            KYC approved by your organization. This is one requirement for selling a policy to
+            this farmer — your organization&apos;s KYB, plan capabilities, regulator licence and
+            the product catalogue also apply.
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">

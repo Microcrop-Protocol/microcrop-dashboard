@@ -400,7 +400,9 @@ describe('OnboardingWizard stepper', () => {
 
     // KYC is already done: it says so instead of verifying again.
     fireEvent.click(stepButton('Verify'));
-    expect(await screen.findByText(/identity has been verified/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/recorded a KYC check for this farmer/i),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /confirm identity verification/i })).not.toBeInTheDocument();
 
     // The half-filled plot form kept its value.

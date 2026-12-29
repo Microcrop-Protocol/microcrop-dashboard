@@ -272,7 +272,7 @@ export function LivestockOnboardingWizard() {
     onSuccess: () => {
       if (farmer) setFarmer({ ...farmer, kycStatus: 'APPROVED' });
       setCurrentStep(stepIndex('herd'));
-      notifySuccess('Identity verified', 'KYC field verification completed successfully.');
+      notifySuccess('KYC recorded', 'Your organization recorded this pastoralist\'s KYC check.');
     },
     onError: (error) => {
       notifyError(error, "Couldn't verify the pastoralist's identity.");
@@ -710,7 +710,7 @@ export function LivestockOnboardingWizard() {
 
         {farmer?.kycStatus === 'APPROVED' ? (
           <>
-            <SavedRecordNote>This pastoralist&apos;s identity has been verified.</SavedRecordNote>
+            <SavedRecordNote>Your organization recorded a KYC check for this pastoralist.</SavedRecordNote>
             <div className="flex gap-4">
               <Button variant="outline" className="flex-1" onClick={() => goTo('consent')}>Back</Button>
               <Button className="flex-1" onClick={() => goTo('herd')}>Continue</Button>

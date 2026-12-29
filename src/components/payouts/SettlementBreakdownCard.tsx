@@ -17,8 +17,9 @@ interface SettlementBreakdownCardProps {
 
 /**
  * Settlement determinations grouped by status, sourced from the payout analytics
- * `byDeterminationStatus`. Highlights UNDERFUNDED — a payout owed but the backing
- * org's reserve couldn't cover it (queued until the reserve is topped up).
+ * `byDeterminationStatus`. UNDERFUNDED is a LEGACY BASE state: MicroCrop settled on Base from a
+ * platform-held reserve, and Base is retired. There is no reserve to top up and nothing settles
+ * automatically, so this card must not say either.
  */
 export function SettlementBreakdownCard({ breakdown }: SettlementBreakdownCardProps) {
   const entries = STATUS_ORDER
@@ -39,8 +40,10 @@ export function SettlementBreakdownCard({ breakdown }: SettlementBreakdownCardPr
           <div className="space-y-3">
             {underfunded > 0 && (
               <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                {underfunded} payout{underfunded === 1 ? "" : "s"} underfunded — an org reserve
-                can&apos;t cover an owed claim. Each settles automatically once the reserve is topped up.
+                {underfunded} payout{underfunded === 1 ? "" : "s"} underfunded. Legacy (Base):
+                the platform-held reserve was insufficient before Base was retired. There is no
+                reserve to top up and MicroCrop no longer settles. These records say nothing
+                about whether the farmers were paid.
               </div>
             )}
             <ul className="divide-y">

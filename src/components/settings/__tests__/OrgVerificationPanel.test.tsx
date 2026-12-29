@@ -400,8 +400,35 @@ describe('VERIFIED', () => {
     renderPanel();
 
     expect(await screen.findByText('Verified')).toBeInTheDocument();
-    expect(screen.getByText(/your organization is verified/i)).toBeInTheDocument();
+    expect(screen.getByText(/KYB status is Verified/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /submit for review/i })).not.toBeInTheDocument();
+  });
+
+  it('does not present a KYB review as permission to underwrite', async () => {
+    // It said "Your organization is verified. You can underwrite cover." MicroCrop reviews KYB
+    // documents; it is not an insurer and not the licensing authority, and a VERIFIED org can
+    // hold an expired regulator licence — which is why the expiry warning below exists at all.
+    // This pins the property, not the sentence: reword freely, never imply a licence.
+    mocks.getMyKyb.mockResolvedValue({
+      kybStatus: 'VERIFIED',
+      onboardingStep: 'COMPLETED',
+      countryCode: 'KE',
+      checklist: KE_CHECKLIST,
+      verification: { id: 'v1', status: 'VERIFIED', documents: [] },
+    } satisfies OrgKyb);
+    renderPanel();
+
+    await screen.findByText('Verified');
+    expect(screen.queryByText(/you can underwrite/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/unlocks underwriting/i)).not.toBeInTheDocument();
+    // Nor may it say creation is unlocked: NewPolicyPage also requires an underwriting
+    // capability, and the backend refuses an expired regulator licence — which the warning in
+    // this very card is about. VERIFIED is necessary, not sufficient.
+    expect(screen.queryByText(/policy creation is unlocked/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/one requirement for creating policies/i).length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.getByText(/not a licence or a regulatory approval/i)).toBeInTheDocument();
   });
 
   it('warns about a licence that is about to lapse, because underwriting stops when it does', async () => {

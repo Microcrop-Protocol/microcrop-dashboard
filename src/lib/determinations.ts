@@ -78,9 +78,7 @@ export const SETTLEMENT_STATUS_META: Record<SettlementFactStatus, Meta> = {
   SETTLEMENT_BLOCKED_UNDERFUNDED: {
     label: 'Blocked — underfunded',
     variant: 'error',
-    help:
-      'The reserve backing this policy was insufficient to fund the payout. It is queued and ' +
-      'settles automatically once the reserve is topped up.',
+    help: 'Legacy (Base): the platform-held reserve was insufficient before Base was retired. There is no reserve to top up and MicroCrop no longer settles. This record says nothing about whether the farmer was paid.',
   },
   SETTLEMENT_FAILED: {
     label: 'Settlement failed',
