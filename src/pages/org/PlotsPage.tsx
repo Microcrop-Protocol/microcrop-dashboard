@@ -14,6 +14,24 @@ import { productLabel } from "@/lib/catalogue";
 import type { CatalogueMarket } from "@/types/catalogue";
 import { toArray } from "@/lib/api/envelope";
 
+/**
+ * An NDVI cell with no reading. A bare "-" told a partner nothing. Eligibility is the first
+ * reason: monitoring only queues plots with a policy that is ACTIVE *and* premiumPaid
+ * (`satellite-monitoring.service.js` monitorAllActivePlots), the batch is a cron rather than an
+ * on-demand job, and nothing enqueues at onboarding or at activation.
+ *
+ * But eligibility is NOT sufficient, and the copy must not imply it is. On 2026-12-29 production
+ * had no NDVI provider credentials at all, so `fetchNDVI` returned null for every plot and an
+ * eligible plot would still have shown nothing. Telling a partner "buy cover and a reading
+ * appears" would have sent them to do exactly that, for nothing. The wording therefore states
+ * the precondition and explicitly declines to promise the outcome.
+ */
+const NO_READING_REASON =
+  'No satellite reading. A plot becomes eligible for monitoring once it has a policy that is ' +
+  'active with the premium recorded as paid, and readings then arrive on a schedule rather ' +
+  'than immediately. Eligibility does not guarantee a reading — if an eligible plot stays ' +
+  'empty, that is a platform issue to raise with MicroCrop, not something you can resolve.';
+
 /** Built per catalogue so the crop column shows the market's label, not the enum value. */
 const buildColumns = (catalogue: CatalogueMarket | null): ColumnDef<Plot>[] => [
   { accessorKey: "name", header: "Plot Name" },
@@ -25,8 +43,27 @@ const buildColumns = (catalogue: CatalogueMarket | null): ColumnDef<Plot>[] => [
   },
   { accessorKey: "acreage", header: "Acreage", cell: ({ row }) => `${row.getValue("acreage")} acres` },
   { accessorKey: "policiesCount", header: "Policies" },
-  { accessorKey: "latestNdvi", header: "NDVI", cell: ({ row }) => (row.getValue("latestNdvi") as number)?.toFixed(2) ?? "-" },
-  { accessorKey: "latestTemperature", header: "Temp (°C)", cell: ({ row }) => (row.getValue("latestTemperature") as number)?.toFixed(1) ?? "-" },
+  {
+    accessorKey: "latestNdvi",
+    header: "NDVI",
+    cell: ({ row }) => {
+      const ndvi = row.getValue("latestNdvi") as number | null | undefined;
+      if (typeof ndvi !== "number") {
+        return (
+          <span className="text-muted-foreground" title={NO_READING_REASON}>
+            {"\u2014"}
+          </span>
+        );
+      }
+      return ndvi.toFixed(2);
+    },
+  },
+  // NO "Temp (°C)" COLUMN. `latestTemperature` is flattened from the newest WeatherEvent row,
+  // and the only thing in the backend that writes WeatherEvent is scripts/seed-demo-org.js —
+  // there is no worker, cron, route or service that creates one. So the column populated in the
+  // demo org and was permanently empty for every real organisation. An always-blank column that
+  // looks like a missing reading sends a partner looking for a fault that does not exist; it
+  // comes back when ground-weather ingestion does.
   {
     id: "weather",
     header: "Weather",
@@ -73,6 +110,14 @@ export default function PlotsPage() {
       <div>
         <h1 className="text-2xl font-bold">Plots</h1>
         <p className="text-muted-foreground">View all registered farm plots with interactive map</p>
+        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+          Registering a plot does not start satellite monitoring. A plot becomes <em>eligible</em>
+          once it has a policy that is active with the premium recorded as paid, and readings then
+          arrive on a schedule rather than immediately. Eligibility is not a guarantee: if an
+          eligible plot stays empty, raise it with MicroCrop rather than changing anything here.
+          Ground-weather readings are not collected yet; station coverage for a plot is a live
+          lookup, under <strong>Coverage</strong>.
+        </p>
       </div>
 
       {/* Two-panel layout */}
