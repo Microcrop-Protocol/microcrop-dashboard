@@ -14,6 +14,17 @@ import { productLabel } from "@/lib/catalogue";
 import type { CatalogueMarket } from "@/types/catalogue";
 import { toArray } from "@/lib/api/envelope";
 
+/**
+ * An NDVI cell with no reading. A bare "-" told a partner nothing, and the most common reason
+ * for it is not a fault: satellite monitoring only queues plots that have a policy which is
+ * ACTIVE *and* premiumPaid (`satellite-monitoring.service.js` monitorAllActivePlots), and the
+ * batch is a cron rather than an on-demand job, so a newly covered plot waits for the next run.
+ * Nothing enqueues a job at onboarding or at activation.
+ */
+const NO_READING_REASON =
+  'No satellite reading yet. Monitoring covers plots with active, paid cover, and runs on a ' +
+  'schedule — a newly covered plot is not read immediately.';
+
 /** Built per catalogue so the crop column shows the market's label, not the enum value. */
 const buildColumns = (catalogue: CatalogueMarket | null): ColumnDef<Plot>[] => [
   { accessorKey: "name", header: "Plot Name" },
@@ -25,8 +36,27 @@ const buildColumns = (catalogue: CatalogueMarket | null): ColumnDef<Plot>[] => [
   },
   { accessorKey: "acreage", header: "Acreage", cell: ({ row }) => `${row.getValue("acreage")} acres` },
   { accessorKey: "policiesCount", header: "Policies" },
-  { accessorKey: "latestNdvi", header: "NDVI", cell: ({ row }) => (row.getValue("latestNdvi") as number)?.toFixed(2) ?? "-" },
-  { accessorKey: "latestTemperature", header: "Temp (°C)", cell: ({ row }) => (row.getValue("latestTemperature") as number)?.toFixed(1) ?? "-" },
+  {
+    accessorKey: "latestNdvi",
+    header: "NDVI",
+    cell: ({ row }) => {
+      const ndvi = row.getValue("latestNdvi") as number | null | undefined;
+      if (typeof ndvi !== "number") {
+        return (
+          <span className="text-muted-foreground" title={NO_READING_REASON}>
+            {"\u2014"}
+          </span>
+        );
+      }
+      return ndvi.toFixed(2);
+    },
+  },
+  // NO "Temp (°C)" COLUMN. `latestTemperature` is flattened from the newest WeatherEvent row,
+  // and the only thing in the backend that writes WeatherEvent is scripts/seed-demo-org.js —
+  // there is no worker, cron, route or service that creates one. So the column populated in the
+  // demo org and was permanently empty for every real organisation. An always-blank column that
+  // looks like a missing reading sends a partner looking for a fault that does not exist; it
+  // comes back when ground-weather ingestion does.
   {
     id: "weather",
     header: "Weather",
@@ -73,6 +103,12 @@ export default function PlotsPage() {
       <div>
         <h1 className="text-2xl font-bold">Plots</h1>
         <p className="text-muted-foreground">View all registered farm plots with interactive map</p>
+        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+          Registering a plot does not start satellite monitoring. A plot is read once it has a
+          policy that is active with the premium recorded as paid, and readings arrive on a
+          schedule rather than immediately. Ground-weather readings are not collected yet;
+          station coverage for a plot is a live lookup, under <strong>Coverage</strong>.
+        </p>
       </div>
 
       {/* Two-panel layout */}

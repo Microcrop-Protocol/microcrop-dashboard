@@ -138,7 +138,7 @@ export function PlotMap({ plots, onPlotSelect, selectedPlotId }: PlotMapProps) {
             <div><strong>Farmer:</strong> ${escapeHtml(plot.farmerName)}</div>
             <div><strong>Crop:</strong> ${escapeHtml(plot.cropType)}</div>
             <div><strong>Acreage:</strong> ${plot.acreage} acres</div>
-            ${plot.latestNdvi != null ? `<div><strong>NDVI:</strong> ${plot.latestNdvi.toFixed(2)} <span style="color:${health.color};font-weight:600">${health.label}</span></div>` : `<div style="color:${NO_DATA.color}"><strong>NDVI:</strong> no reading</div>`}
+            ${plot.latestNdvi != null ? `<div><strong>NDVI:</strong> ${plot.latestNdvi.toFixed(2)} <span style="color:${health.color};font-weight:600">${health.label}</span></div>` : `<div style="color:${NO_DATA.color}"><strong>NDVI:</strong> no reading<br><span style="font-size:11px">Monitoring starts once this plot has active, paid cover</span></div>`}
             ${plot.latestTemperature != null ? `<div><strong>Temp:</strong> ${plot.latestTemperature.toFixed(1)}&deg;C</div>` : ''}
             ${plot.latestRainfall != null ? `<div><strong>Rainfall:</strong> ${plot.latestRainfall.toFixed(1)}mm</div>` : ''}
           </div>
