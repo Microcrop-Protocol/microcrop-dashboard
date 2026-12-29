@@ -298,7 +298,9 @@ describe('LivestockOnboardingWizard stepper', () => {
     expect(screen.queryByRole('button', { name: /register herd/i })).not.toBeInTheDocument();
 
     fireEvent.click(stepButton('Verify'));
-    expect(await screen.findByText(/identity has been verified/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/recorded a KYC check for this pastoralist/i),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /approve & continue/i })).not.toBeInTheDocument();
 
     fireEvent.click(stepButton('Register'));

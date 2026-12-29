@@ -276,7 +276,7 @@ export function OrgVerificationPanel() {
             {checklist?.countryCode
               ? `Requirements for ${market?.countryName ?? checklist.countryCode}. `
               : ''}
-            Verifying your organization unlocks underwriting.
+            Completing these checks is one requirement for creating policies on MicroCrop.
           </p>
         </div>
         <Badge variant={meta.variant} className="gap-1">
@@ -290,7 +290,21 @@ export function OrgVerificationPanel() {
           <CardContent className="flex items-start gap-3 py-4">
             <ShieldCheck className="mt-0.5 h-5 w-5 text-success" aria-hidden="true" />
             <div className="text-sm">
-              <p>Your organization is verified. You can underwrite cover.</p>
+              {/* NOT "you can underwrite cover", and NOT "policy creation is unlocked".
+                  MicroCrop is not an insurer and not the licensing authority, so this panel
+                  cannot say an organization may lawfully underwrite. It also cannot say
+                  creation is unlocked: NewPolicyPage wraps the form in a CapabilityGate
+                  (CROP_UNDERWRITING / LIVESTOCK_UNDERWRITING) and the backend's
+                  assertRegulatorLicenseValid refuses an expired licence — which is exactly what
+                  the warning two lines below this one is about. A VERIFIED status is necessary,
+                  not sufficient. A platform admin can also set VERIFIED while skipping document
+                  review entirely (CreateOrganizationDialog "Mark as Verified Immediately"), so
+                  even "reviewed" is not guaranteed. */}
+              <p>
+                Your organization's KYB status is Verified. That is one requirement for creating
+                policies; your plan capabilities and a valid regulator licence also apply. This
+                is not a licence or a regulatory approval.
+              </p>
               {licenseDaysLeft !== null && licenseDaysLeft <= 60 && (
                 <p className="mt-1 text-muted-foreground">
                   {licenseDaysLeft > 0

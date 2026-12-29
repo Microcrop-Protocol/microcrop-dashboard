@@ -92,16 +92,20 @@ const activateResponseJson = `{
   }
 }`;
 
+// Field names are the wire contract for historical `payout.executed` deliveries and must not
+// change. The VALUES are placeholders on purpose: a real-format Kenyan number and a dated event
+// read as a captured production payout the moment this JSON is copied out of the page, and the
+// surrounding "legacy, illustrative" labelling does not travel with it.
 const webhookPayloadJson = `{
-  "id": "evt_123456789",
+  "id": "evt_EXAMPLE",
   "event": "payout.executed",
-  "created_at": "2026-08-15T14:30:00Z",
+  "created_at": "<ISO-8601 timestamp>",
   "data": {
-    "policyId": "pol_xyz789",
-    "policyNumber": "POL-2026-A1B2C3D4",
-    "farmerId": "f_12345abcd",
-    "farmerPhone": "+254712345678",
-    "payoutAmount": 50000.00,
+    "policyId": "pol_EXAMPLE",
+    "policyNumber": "POL-EXAMPLE",
+    "farmerId": "f_EXAMPLE",
+    "farmerPhone": "+254700000000",
+    "payoutAmount": 0.00,
     "currency": "KES",
     "triggerType": "DROUGHT_NDVI_THRESHOLD",
     "settlementProvider": "MPESA"
@@ -449,7 +453,17 @@ export default function DocsPage() {
               </div>
 
               <div className="pt-4 border-t space-y-3">
-                <h3 className="text-sm font-semibold">Example Payload (payout.executed)</h3>
+                <h3 className="text-sm font-semibold">
+                  Example Payload (payout.executed — legacy Base, illustrative)
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  This is the shape of the retired settlement event, kept so existing
+                  integrations can still decode historical deliveries. The settlement itself ran
+                  on Base and paid out through the named mobile-money provider; both are
+                  retired. MicroCrop no longer settles payouts or moves money, and new cover is
+                  not expected to emit this event. Values below are placeholders, not a real
+                  payout.
+                </p>
                 <CodeBlock code={webhookPayloadJson} />
               </div>
             </CardContent>
