@@ -15,15 +15,22 @@ import type { CatalogueMarket } from "@/types/catalogue";
 import { toArray } from "@/lib/api/envelope";
 
 /**
- * An NDVI cell with no reading. A bare "-" told a partner nothing, and the most common reason
- * for it is not a fault: satellite monitoring only queues plots that have a policy which is
- * ACTIVE *and* premiumPaid (`satellite-monitoring.service.js` monitorAllActivePlots), and the
- * batch is a cron rather than an on-demand job, so a newly covered plot waits for the next run.
- * Nothing enqueues a job at onboarding or at activation.
+ * An NDVI cell with no reading. A bare "-" told a partner nothing. Eligibility is the first
+ * reason: monitoring only queues plots with a policy that is ACTIVE *and* premiumPaid
+ * (`satellite-monitoring.service.js` monitorAllActivePlots), the batch is a cron rather than an
+ * on-demand job, and nothing enqueues at onboarding or at activation.
+ *
+ * But eligibility is NOT sufficient, and the copy must not imply it is. On 2026-12-29 production
+ * had no NDVI provider credentials at all, so `fetchNDVI` returned null for every plot and an
+ * eligible plot would still have shown nothing. Telling a partner "buy cover and a reading
+ * appears" would have sent them to do exactly that, for nothing. The wording therefore states
+ * the precondition and explicitly declines to promise the outcome.
  */
 const NO_READING_REASON =
-  'No satellite reading yet. Monitoring covers plots with active, paid cover, and runs on a ' +
-  'schedule — a newly covered plot is not read immediately.';
+  'No satellite reading. A plot becomes eligible for monitoring once it has a policy that is ' +
+  'active with the premium recorded as paid, and readings then arrive on a schedule rather ' +
+  'than immediately. Eligibility does not guarantee a reading — if an eligible plot stays ' +
+  'empty, that is a platform issue to raise with MicroCrop, not something you can resolve.';
 
 /** Built per catalogue so the crop column shows the market's label, not the enum value. */
 const buildColumns = (catalogue: CatalogueMarket | null): ColumnDef<Plot>[] => [
@@ -104,10 +111,12 @@ export default function PlotsPage() {
         <h1 className="text-2xl font-bold">Plots</h1>
         <p className="text-muted-foreground">View all registered farm plots with interactive map</p>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          Registering a plot does not start satellite monitoring. A plot is read once it has a
-          policy that is active with the premium recorded as paid, and readings arrive on a
-          schedule rather than immediately. Ground-weather readings are not collected yet;
-          station coverage for a plot is a live lookup, under <strong>Coverage</strong>.
+          Registering a plot does not start satellite monitoring. A plot becomes <em>eligible</em>
+          once it has a policy that is active with the premium recorded as paid, and readings then
+          arrive on a schedule rather than immediately. Eligibility is not a guarantee: if an
+          eligible plot stays empty, raise it with MicroCrop rather than changing anything here.
+          Ground-weather readings are not collected yet; station coverage for a plot is a live
+          lookup, under <strong>Coverage</strong>.
         </p>
       </div>
 

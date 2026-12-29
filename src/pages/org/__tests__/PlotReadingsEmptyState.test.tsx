@@ -65,12 +65,17 @@ describe('plot readings', () => {
 
     await screen.findByText('Upper field');
     const cell = await waitFor(() => {
-      const el = document.querySelector('[title*="Monitoring covers plots with active"]');
+      const el = document.querySelector('[title*="becomes eligible for monitoring"]');
       expect(el).not.toBeNull();
       return el as HTMLElement;
     });
     expect(cell.textContent).toBe('—');
-    expect(cell.getAttribute('title')).toMatch(/active, paid cover/i);
+    const title = cell.getAttribute('title') ?? '';
+    expect(title).toMatch(/active with the premium recorded as paid/i);
+    // It must state the precondition WITHOUT promising a reading. Production had no NDVI
+    // provider credentials, so an eligible plot still showed nothing; copy saying "buy cover
+    // and a reading appears" would have sent partners to spend money for nothing.
+    expect(title).toMatch(/does not guarantee a reading/i);
   });
 
   it('renders a real NDVI reading when one exists', async () => {
@@ -78,7 +83,7 @@ describe('plot readings', () => {
     renderPage();
 
     await waitFor(() => expect(screen.getByText('0.62')).toBeInTheDocument());
-    expect(document.querySelector('[title*="Monitoring covers plots"]')).toBeNull();
+    expect(document.querySelector('[title*="becomes eligible for monitoring"]')).toBeNull();
   });
 
   it('has no temperature column, because nothing in production writes one', async () => {
@@ -103,5 +108,7 @@ describe('plot readings', () => {
       await screen.findByText(/Registering a plot does not start satellite monitoring/i),
     ).toBeInTheDocument();
     expect(screen.getByText(/Ground-weather readings are not collected yet/i)).toBeInTheDocument();
+    // And it must not promise that eligibility produces a reading.
+    expect(screen.getByText(/Eligibility is not a guarantee/i)).toBeInTheDocument();
   });
 });
