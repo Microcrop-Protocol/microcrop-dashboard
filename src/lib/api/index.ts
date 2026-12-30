@@ -524,8 +524,8 @@ export const api = {
     return normalizeDamageAnalytics(await apiClient.platformAnalyticsDamage(params));
   },
 
-  getFinancialSummary: async () => {
-    return apiClient.orgDashboardFinancials();
+  getFinancialSummary: async (params?: { period?: string; granularity?: string }) => {
+    return apiClient.orgDashboardFinancials(params);
   },
 
   // ============================================

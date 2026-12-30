@@ -709,13 +709,58 @@ export interface DamageAssessment {
 }
 
 // Financial Types
-export interface FinancialSummary {
-  totalPremiums: number;
-  totalPayouts: number;
-  totalFees: number;
-  lossRatio: number;
+//
+// This interface used to declare a FLAT shape — totalPremiums, totalPayouts, totalFees,
+// lossRatio — that GET /dashboard/org/financials has never sent. The endpoint has always
+// answered { period, allTime, timeSeries, granularity }. Because the interface asserted the
+// flat shape, `data?.totalPremiums` typechecked as a number, FinancialsPage rendered
+// `undefined ?? 0` in every tile, and the page showed 0 / 0 / 0 / 0% no matter what the
+// organization's book actually was. The compiler was enforcing a contract nobody had checked
+// against the server, which is worse than no type at all: it bought silence.
+//
+// Mirrors services/dashboard.org.service.js getFinancials().
+export interface FinancialPeriod {
+  /** Sum of Policy.premium over the window — LOCAL fiat, tagged by the org's currency. */
+  premiums: number;
+  /** Sum of Policy.premiumUsdc over the window. Nullable at source, so 0 means "none priced". */
+  premiumsUsdc: number;
+  /** Sum of COMPLETED Payout.amountUSDC over the window — USDC. */
+  payouts: number;
+  fees: number;
   avgPremium: number;
   policyCount: number;
+  /**
+   * USDC payouts over USDC premiums. NULL when there is no USDC premium basis to divide by —
+   * not 0, because 0 reads as "no losses", which is a claim. Render the reason instead.
+   */
+  lossRatio: number | null;
+  lossRatioUnavailableReason: string | null;
+}
+
+/**
+ * Lifetime totals from Organization.totalPremiumsCollected and siblings. NOTE: those columns
+ * have no production writer (only the demo seed sets them), so this is zero for a real
+ * organization. Do not render it as a headline figure.
+ */
+export interface FinancialAllTime {
+  premiums: number;
+  payouts: number;
+  fees: number;
+}
+
+/** One bucket of DailyOrganizationStats. The keys are the DB column names, not display names. */
+export interface FinancialTimeSeriesPoint {
+  date: string;
+  premiumsCollected?: number | string | null;
+  payoutsAmount?: number | string | null;
+  feesGenerated?: number | string | null;
+}
+
+export interface FinancialSummary {
+  period: FinancialPeriod;
+  allTime: FinancialAllTime;
+  timeSeries: FinancialTimeSeriesPoint[];
+  granularity: 'daily' | 'weekly' | 'monthly';
 }
 
 // OrgWallet / WalletFundResult were removed with the non-custodial model: there is no
