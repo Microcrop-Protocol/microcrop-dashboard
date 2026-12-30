@@ -54,7 +54,9 @@ describe('org dashboard tiles', () => {
     renderPage();
 
     await screen.findByText('Total Farmers');
-    await waitFor(() => expect(screen.getAllByText(DASH)).toHaveLength(5));
+    // Three tiles now, not five: Payouts and Fees are gone — MicroCrop originates no payout and
+    // takes no fee out of a premium it never receives, so both were structurally zero.
+    await waitFor(() => expect(screen.getAllByText(DASH)).toHaveLength(3));
 
     // The specific falsehood this replaces: every tile read "0".
     expect(screen.queryByText(/^0$/)).not.toBeInTheDocument();
@@ -123,5 +125,35 @@ describe('org dashboard tiles', () => {
 
     await screen.findByText(/KYB under review/);
     expect(screen.queryByText(/reserve funding/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('the tiles the dashboard no longer claims', () => {
+  it('shows no Payouts or Fees tile, whatever the server reports', async () => {
+    // Both were figures about money MicroCrop does not move (blueprint §4.1). A zero under
+    // "Payouts" on the first page a partner sees reads as "nothing has been claimed", which is
+    // a statement about loss experience this platform has not observed.
+    mocks.getOrgDashboardStats.mockResolvedValue({
+      totalFarmers: 12,
+      activePolicies: 4,
+      totalPremiums: 125000,
+      totalPayouts: 385,
+      totalFees: 6250,
+      lossRatio: 0.5,
+    } satisfies OrganizationStats);
+    renderPage();
+
+    await screen.findByText('Total Farmers');
+    expect(screen.queryByText(/payout/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Fees$/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/loss ratio/i)).not.toBeInTheDocument();
+  });
+
+  it('names the premium for what it is, and says who collects it', async () => {
+    mocks.getOrgDashboardStats.mockResolvedValue({ totalPremiums: 125000 } as OrganizationStats);
+    renderPage();
+
+    expect(await screen.findByText('Written Premium')).toBeInTheDocument();
+    expect(screen.getByText(/collected by you/i)).toBeInTheDocument();
   });
 });

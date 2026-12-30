@@ -9,7 +9,8 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { isSimulatedPayout, isSimulatedPolicy } from "@/lib/simulated";
 import { SimulatedBadge, SimulatedBanner } from "@/components/ui/simulated-badge";
-import { DeterminationStatusBadge } from "@/components/payouts/DeterminationStatusBadge";
+import { SettlementFactBadge } from "@/components/determinations/FactBadges";
+import { formatOwed } from "@/lib/determinations";
 import { useOrgMarket } from "@/hooks/useOrgMarket";
 import { formatMoney } from "@/lib/market";
 import { useCatalogue } from "@/hooks/useCatalogue";
@@ -30,9 +31,9 @@ export default function PolicyDetailPage() {
     enabled: !!policyId,
   });
 
-  const { data: payoutsData } = useQuery({
-    queryKey: ["payouts", orgId],
-    queryFn: () => api.getPayouts(orgId),
+  const { data: determinationsData } = useQuery({
+    queryKey: ["determinations", "policy", policyId],
+    queryFn: () => api.getDeterminations({ policyId }),
     enabled: !!orgId,
   });
 
@@ -51,7 +52,7 @@ export default function PolicyDetailPage() {
 
   if (!policy) return <div className="p-8 text-center">Policy not found</div>;
 
-  const policyPayouts = payoutsData?.data?.filter((p) => p.policyId === policyId) ?? [];
+  const policyDeterminations = determinationsData?.data ?? [];
   const policyDamage = damageData?.data?.filter((d) => d.policyId === policyId) ?? [];
   const simulated = isSimulatedPolicy(policy);
 
@@ -127,25 +128,34 @@ export default function PolicyDetailPage() {
             )}
           </CardContent>
         </Card>
+        {/*
+          * DETERMINATIONS, not payouts. This card listed Payout rows with their amounts and
+          * statuses — MicroCrop originates no farmer payout (blueprint §4.1), so the list was
+          * structurally empty and "No payouts yet" read as "nothing has been determined".
+          *
+          * What a partner needs here is §7.1's question: which determinations exist for this
+          * policy, and what each one says. The amount shown is what the determination
+          * establishes as OWED — an obligation recorded, not funds reserved and not a payment
+          * made (§7.4). Settling the farmer is the partner's own obligation.
+          */}
         <Card>
-          <CardHeader><CardTitle className="text-base">Payouts</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Determinations</CardTitle></CardHeader>
           <CardContent>
-            {policyPayouts.length === 0 ? (
-              <p className="text-muted-foreground">No payouts yet</p>
+            {policyDeterminations.length === 0 ? (
+              <p className="text-muted-foreground">No determination for this policy yet</p>
             ) : (
-              policyPayouts.map((p) => {
-                const determinationStatus = p.determination?.status ?? p.determinationStatus;
-                return (
-                  <div key={p.id} className="flex items-center justify-between gap-2 border-b py-2 last:border-0">
-                    <span>{formatMoney(p.amount ?? 0, market)}</span>
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      {isSimulatedPayout(p) && <SimulatedBadge />}
-                      {determinationStatus && <DeterminationStatusBadge status={determinationStatus} />}
-                      <StatusBadge variant={getStatusVariant(p.status)}>{p.status}</StatusBadge>
-                    </div>
+              policyDeterminations.map((d) => (
+                <Link
+                  key={d.id}
+                  to={`/org/determinations/${d.id}`}
+                  className="flex items-center justify-between gap-2 border-b py-2 last:border-0 hover:bg-muted/50"
+                >
+                  <span>{formatOwed(d.settlement)}</span>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <SettlementFactBadge status={d.settlement.status} />
                   </div>
-                );
-              })
+                </Link>
+              ))
             )}
           </CardContent>
         </Card>
