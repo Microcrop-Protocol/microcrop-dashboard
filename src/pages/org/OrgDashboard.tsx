@@ -98,16 +98,26 @@ export default function OrgDashboard() {
           * guess with a decimal point on it. FinancialsPage still shows the figure; this tile
           * comes back when the unit and the basis are confirmed against a live call.
           */}
+        {/*
+          * No Payouts tile and no Fees tile either, for the same class of reason as the Loss
+          * Ratio above. MicroCrop originates no farmer payout (blueprint §4.1), so the figure
+          * is structurally zero for every organization — and a zero under the word "Payouts" on
+          * the first page a partner sees reads as "nothing has been claimed", which is a
+          * statement about loss experience that this platform has not observed. Labelling it
+          * "(legacy Base)" did not fix that: it implied a Base history that a new partner has
+          * no reason to have. Fees are deducted from a premium MicroCrop never receives.
+          *
+          * Premium stays, named for what it is: the premium quoted and FROZEN onto each policy
+          * at sale. That is a real fact about cover sold. Your organisation collects it.
+          */}
         <StatCard title="Total Farmers" value={count(stats?.totalFarmers)} icon={Users} />
         <StatCard title="Active Policies" value={count(stats?.activePolicies)} icon={FileText} />
-        <StatCard title="Premiums" value={money(stats?.totalPremiums)} icon={Wallet} />
         <StatCard
-          title={isBaseSettlementEnabled() ? "Payouts" : "Payouts (legacy Base)"}
-          value={money(stats?.totalPayouts)}
-          subtitle={isBaseSettlementEnabled() ? undefined : "Recorded on Base before it was retired"}
-          icon={DollarSign}
+          title="Written Premium"
+          value={money(stats?.totalPremiums)}
+          subtitle="Quoted at sale; collected by you"
+          icon={Wallet}
         />
-        <StatCard title="Fees" value={money(stats?.totalFees)} icon={TrendingUp} />
       </div>
 
       <Card>
