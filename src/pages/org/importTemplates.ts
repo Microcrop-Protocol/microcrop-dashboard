@@ -8,7 +8,7 @@ import {
   type CatalogueState,
 } from "@/lib/catalogue";
 import type { CatalogueItem, CatalogueMarket } from "@/types/catalogue";
-import { CONSENT_DOCUMENT_IDS, CONSENT_METHOD_OPTIONS } from "@/lib/consent";
+import { CONSENT_DOCUMENT_IDS, CONSENT_METHOD_ALL } from "@/lib/consent";
 import { capIssues, summarizeIssues, type ImportIssue, type ImportReport } from "./importIssues";
 import {
   acreageField,
@@ -293,8 +293,15 @@ const KYC_STATUSES = new Set(["PENDING", "APPROVED"]);
 
 const CONSENT_ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/;
 const VALID_DOCUMENT_IDS = new Set<string>(CONSENT_DOCUMENT_IDS);
-/** Consent method codes the API takes, in the order the help text lists them. */
-export const CONSENT_METHOD_CODES: string[] = CONSENT_METHOD_OPTIONS.map((m) => m.value);
+/**
+ * Consent method codes the API takes, in the order the help text lists them.
+ *
+ * Deliberately CONSENT_METHOD_ALL, not CONSENT_METHOD_OPTIONS. The interactive control no
+ * longer offers USSD because MicroCrop operates no USSD channel and an agent cannot honestly
+ * attest a capture through one. A bulk import is a different claim: the PARTNER is attesting
+ * its own historical capture, and refusing the row here would reject a true record.
+ */
+export const CONSENT_METHOD_CODES: string[] = [...CONSENT_METHOD_ALL];
 const VALID_METHODS = new Set(CONSENT_METHOD_CODES);
 
 /**

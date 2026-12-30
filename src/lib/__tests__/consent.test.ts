@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  CONSENT_METHOD_ALL,
+  CONSENT_METHOD_LABELS,
   CONSENT_METHOD_OPTIONS,
   CONSENT_STATUS_PRESENTATION,
   canWithdraw,
@@ -26,16 +28,41 @@ const BACKEND_METHODS: ConsentMethod[] = [
 const BACKEND_STATUSES: ConsentStatus[] = ['NOT_GIVEN', 'GRANTED', 'REVOKED', 'SUPERSEDED'];
 
 describe('consent capture methods', () => {
-  it('offers exactly the methods the backend enum accepts', () => {
-    expect(CONSENT_METHOD_OPTIONS.map((o) => o.value).sort()).toEqual([...BACKEND_METHODS].sort());
+  it('knows every method the backend enum accepts', () => {
+    expect([...CONSENT_METHOD_ALL].sort()).toEqual([...BACKEND_METHODS].sort());
+  });
+
+  it('offers only methods the backend accepts — a subset, never a superset', () => {
+    // A method the dashboard offers but the server refuses is a control that 400s in a farmer's
+    // face. The reverse is safe: the server may accept more than an agent can choose.
+    for (const option of CONSENT_METHOD_OPTIONS) {
+      expect(BACKEND_METHODS).toContain(option.value);
+    }
+  });
+
+  it('does NOT offer USSD: MicroCrop operates no USSD channel', () => {
+    // There is no POST /api/ussd, no USSD session has ever been created, and no farmer has
+    // enrolled or consented over one. Offering it asked a field agent to attest a capture
+    // through a channel that does not exist, and the record it wrote would have been
+    // indistinguishable from one that did.
+    expect(CONSENT_METHOD_OPTIONS.map((o) => o.value)).not.toContain('USSD');
+    // The enum member itself is untouched — that is a data decision, not a UI one.
+    expect(CONSENT_METHOD_ALL).toContain('USSD');
+  });
+
+  it('still renders a stored USSD record as words, not as the raw token', () => {
+    // Removing the option must not turn an existing or imported record into SCREAMING_SNAKE.
+    expect(consentMethodLabel('USSD')).toBe('USSD');
+    expect(consentMethodLabel('PAPER_RECORD_IMPORT')).toBe('Paper record import (backfill)');
   });
 
   it('gives every method a human label rather than the raw SCREAMING_SNAKE token', () => {
-    for (const option of CONSENT_METHOD_OPTIONS) {
-      expect(option.label.trim().length).toBeGreaterThan(0);
+    for (const method of CONSENT_METHOD_ALL) {
+      const label = CONSENT_METHOD_LABELS[method];
+      expect(label.trim().length).toBeGreaterThan(0);
       // USSD is legitimately its own name; what must never surface is the enum's
       // underscore form in front of a field agent.
-      expect(option.label).not.toContain('_');
+      expect(label).not.toContain('_');
     }
   });
 

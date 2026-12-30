@@ -35,6 +35,7 @@ import {
   Sprout,
   Settings,
   PackageSearch,
+  ScrollText,
 } from "lucide-react";
 import { docsUrl } from "@/lib/docs";
 import { isBaseSettlementEnabled } from "@/lib/explorer";
@@ -103,6 +104,12 @@ const orgNavItems: NavItem[] = [
   { title: "Livestock Onboarding", href: "/org/livestock-onboard", icon: ClipboardPlus, permission: "herd:create", livestock: true },
   { title: "Farmers", href: "/org/farmers", icon: Users, permission: "farmer:read" },
   { title: "Policies", href: "/org/policies", icon: FileText, permission: "policy:read" },
+  // The Determination plan's one deliverable. /org/determinations and its detail page have
+  // existed, routed and permission-gated, with no way to reach them but typing the URL — so the
+  // product MicroCrop actually sells was the only thing the sidebar did not mention. Placed
+  // directly after Policies because for a Tier 1 partner the determination IS the product: the
+  // partner settles the farmer itself and MicroCrop's deliverable is this signed record.
+  { title: "Determinations", href: "/org/determinations", icon: ScrollText, permission: "determination:read" },
   { title: "Payouts", href: "/org/payouts", icon: DollarSign, permission: "payout:read" },
   { title: "Plots", href: "/org/plots", icon: MapPin, permission: "plot:read" },
   { title: "Herds", href: "/org/herds", icon: MapPin, permission: "herd:read", livestock: true },
