@@ -18,8 +18,6 @@ const mocks = vi.hoisted(() => ({
   getActiveInsuranceUnits: vi.fn(),
   getPolicyQuote: vi.fn(),
   purchasePolicy: vi.fn(),
-  initiatePayment: vi.fn(),
-  getPaymentStatusByRef: vi.fn(),
   getCatalogue: vi.fn(),
   getMyOrganization: vi.fn(),
 }));
@@ -57,11 +55,11 @@ async function chooseIn(label: RegExp, option: RegExp) {
   fireEvent.click(await screen.findByRole('option', { name: option }));
 }
 
-const STEP_TITLES = ['Register', 'Consent', 'Verify', 'Herd', 'Quote', 'Purchase', 'Payment'];
+const STEP_TITLES = ['Register', 'Consent', 'Verify', 'Herd', 'Quote', 'Purchase'];
 
 const writes = () => [
   mocks.registerFarmer, mocks.fieldVerifyKyc, mocks.createHerd, mocks.getPolicyQuote,
-  mocks.purchasePolicy, mocks.initiatePayment,
+  mocks.purchasePolicy,
 ];
 
 function gapLinks(container: HTMLElement) {
@@ -108,13 +106,13 @@ async function reachQuoteStep() {
   await screen.findByRole('button', { name: /calculate premium/i });
 }
 
-/** …→ quote → purchase, landing on the payment step. */
-async function reachPaymentStep() {
+/** …→ quote → purchase. Purchase is the last step: the policy exists and the wizard is done. */
+async function reachPurchasedPolicy() {
   await reachQuoteStep();
   fireEvent.click(screen.getByRole('button', { name: /calculate premium/i }));
   fireEvent.click(await screen.findByRole('button', { name: /proceed to purchase/i }));
   fireEvent.click(await screen.findByRole('button', { name: /create policy/i }));
-  await screen.findByRole('button', { name: /send payment prompt/i });
+  await screen.findByText(/collect the premium through your own channel/i);
 }
 
 beforeEach(() => {
@@ -138,10 +136,7 @@ beforeEach(() => {
   });
   mocks.purchasePolicy.mockReset().mockResolvedValue({
     policy: { id: 'policy-1', policyNumber: 'POL-0002' },
-    paymentInstructions: { amount: 110 },
   });
-  mocks.initiatePayment.mockReset();
-  mocks.getPaymentStatusByRef.mockReset();
 });
 
 describe('LivestockOnboardingWizard stepper', () => {
@@ -155,7 +150,7 @@ describe('LivestockOnboardingWizard stepper', () => {
   it('opens every step from a fresh wizard, in any order, without crashing', async () => {
     renderWizard();
     await waitFor(() => expect(screen.getByLabelText(/^county/i)).toBeInTheDocument());
-    for (const title of ['Payment', 'Purchase', 'Herd', 'Consent', 'Quote', 'Verify', 'Register', 'Purchase']) {
+    for (const title of ['Purchase', 'Herd', 'Consent', 'Quote', 'Verify', 'Register', 'Purchase']) {
       expect(stepButton(title)).not.toHaveAttribute('aria-disabled');
       fireEvent.click(stepButton(title));
       expect(stepButton(title)).toHaveAttribute('aria-current', 'step');
@@ -177,18 +172,6 @@ describe('LivestockOnboardingWizard stepper', () => {
     expect(screen.getByText('Confirm Purchase')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /create policy/i })).toBeEnabled();
 
-    fireEvent.click(stepButton('Payment'));
-    const notice = screen.getByTestId('step-missing-notice');
-    expect(notice).toHaveTextContent('Before you can collect payment:');
-    expect(gapLinks(notice)).toEqual([
-      'Register the pastoralist (Register)',
-      "Verify the pastoralist's identity (Verify)",
-      'Register the herd (Herd)',
-      'Calculate the premium (Quote)',
-      'Create the policy (Purchase)',
-    ]);
-    fireEvent.click(within(notice).getByRole('button', { name: /register the herd/i }));
-    expect(stepButton('Herd')).toHaveAttribute('aria-current', 'step');
   });
 
   it('submits with missing prerequisites make no request and list exactly what is missing', async () => {
@@ -283,7 +266,7 @@ describe('LivestockOnboardingWizard stepper', () => {
 
   it('after the policy is created, no earlier step can submit again', async () => {
     renderWizard();
-    await reachPaymentStep();
+    await reachPurchasedPolicy();
 
     fireEvent.click(stepButton('Purchase'));
     expect(await screen.findByRole('note')).toHaveTextContent(/Policy POL-0002 has been created/);
@@ -306,8 +289,8 @@ describe('LivestockOnboardingWizard stepper', () => {
     fireEvent.click(stepButton('Register'));
     expect(screen.queryByRole('button', { name: /register pastoralist/i })).not.toBeInTheDocument();
 
-    fireEvent.click(stepButton('Payment'));
-    expect(await screen.findByRole('button', { name: /send payment prompt/i })).toBeInTheDocument();
+    fireEvent.click(stepButton('Purchase'));
+    expect(await screen.findByText(/collect the premium through your own channel/i)).toBeInTheDocument();
 
     expect(mocks.registerFarmer).toHaveBeenCalledTimes(1);
     expect(mocks.fieldVerifyKyc).toHaveBeenCalledTimes(1);
@@ -353,7 +336,7 @@ describe('LivestockOnboardingWizard stepper', () => {
     fireEvent.click(screen.getByRole('button', { name: /calculate premium/i }));
     fireEvent.click(await screen.findByRole('button', { name: /proceed to purchase/i }));
     fireEvent.click(await screen.findByRole('button', { name: /create policy/i }));
-    await screen.findByRole('button', { name: /send payment prompt/i });
+    await screen.findByText(/collect the premium through your own channel/i);
 
     expect(mocks.getPolicyQuote).toHaveBeenCalledTimes(2);
     expect(mocks.getPolicyQuote).toHaveBeenLastCalledWith(expect.objectContaining({ coverageType: 'COMPREHENSIVE' }));
@@ -366,9 +349,9 @@ describe('LivestockOnboardingWizard stepper', () => {
     await waitFor(() => expect(screen.getByLabelText(/^county/i)).toBeInTheDocument());
     const nav = screen.getByRole('navigation', { name: /onboarding progress/i });
     const [live] = within(nav).getAllByRole('status');
-    expect(live).toHaveTextContent('Step 1 of 7: Register');
+    expect(live).toHaveTextContent('Step 1 of 6: Register');
     fireEvent.click(stepButton('Quote'));
-    expect(live).toHaveTextContent('Step 5 of 7: Quote');
+    expect(live).toHaveTextContent('Step 5 of 6: Quote');
     fireEvent.click(stepButton('Register'));
 
     let resolveRegister: (v: unknown) => void = () => {};
@@ -387,16 +370,16 @@ describe('LivestockOnboardingWizard stepper', () => {
       nationalId: '30000001', county: 'Turkana', kycStatus: 'PENDING',
     });
     await screen.findByText(/consent is not enforced/i);
-    expect(live).toHaveTextContent('Step 2 of 7: Consent');
+    expect(live).toHaveTextContent('Step 2 of 6: Consent');
     expect(screen.getByTestId('stepper-locked-notice')).toBeEmptyDOMElement();
   });
 
   it('survives pressing every action on every step in a scrambled order', async () => {
     renderWizard();
     await waitFor(() => expect(screen.getByLabelText(/^county/i)).toBeInTheDocument());
-    const actions = /register pastoralist|approve & continue|register herd|calculate premium|create policy|send payment prompt|^continue$|^back$/i;
+    const actions = /register pastoralist|approve & continue|register herd|calculate premium|create policy|^continue$|^back$/i;
     let pressed = 0;
-    for (const title of ['Purchase', 'Payment', 'Quote', 'Herd', 'Verify', 'Consent', 'Register', 'Purchase', 'Quote']) {
+    for (const title of ['Purchase', 'Quote', 'Herd', 'Verify', 'Consent', 'Register', 'Purchase', 'Quote']) {
       fireEvent.click(stepButton(title));
       const main = screen.getByRole('heading', { name: /livestock onboarding/i }).parentElement?.parentElement as HTMLElement;
       for (const button of within(main).queryAllByRole('button', { name: actions })) {

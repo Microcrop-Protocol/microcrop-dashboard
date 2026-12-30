@@ -22,7 +22,7 @@ import { api } from '@/lib/api';
 import { isSimulatedTransaction } from '@/lib/simulated';
 import { SimulatedBanner } from '@/components/ui/simulated-badge';
 import type {
-  Farmer, Herd, LivestockPolicyQuote, Policy, PaymentInstructions, IBLISeason, CoverageType,
+  Farmer, Herd, LivestockPolicyQuote, Policy, IBLISeason, CoverageType,
 } from '@/types';
 import {
   pastoralistRegistrationSchemaFor, herdRegistrationSchemaFor, livestockPolicyConfigSchema,
@@ -82,7 +82,6 @@ const STEPS = [
   { id: 'herd', title: 'Herd', icon: MapPin },
   { id: 'quote', title: 'Quote', icon: Calculator },
   { id: 'purchase', title: 'Purchase', icon: FileCheck },
-  { id: 'payment', title: 'Payment', icon: Smartphone },
 ] as const;
 
 type StepId = (typeof STEPS)[number]['id'];
@@ -116,13 +115,6 @@ export function LivestockOnboardingWizard() {
   // The season and peril `quote` was calculated from. Purchase sends these, not the live form.
   const [quotedValues, setQuotedValues] = useState<LivestockPolicyConfigData | null>(null);
   const [policy, setPolicy] = useState<Policy | null>(null);
-  const [paymentInstructions, setPaymentInstructions] = useState<PaymentInstructions | null>(null);
-  const [paymentRef, setPaymentRef] = useState<string | null>(null);
-  const [paymentStatus, setPaymentStatus] = useState<'idle' | 'polling' | 'completed' | 'failed'>('idle');
-  // See OnboardingWizard: `/payments/initiate` reports sandbox mode outright, and without
-  // showing it this step claims an STK prompt was sent that never was.
-  const [paymentSimulated, setPaymentSimulated] = useState(false);
-  const [paymentPhone, setPaymentPhone] = useState('');
 
   // The organization's market: its currency, its phone format and what its administrative
   // divisions are called.
@@ -134,23 +126,6 @@ export function LivestockOnboardingWizard() {
   const catalogue = useCatalogue();
   const catalogueMarket = catalogue.market;
   const countryName = catalogueMarket?.countryName ?? market?.countryName ?? 'your market';
-
-  // Sync paymentPhone when farmer is registered
-  useEffect(() => {
-    if (farmer?.phoneNumber && !paymentPhone) {
-      setPaymentPhone(farmer.phoneNumber);
-    }
-  }, [farmer, paymentPhone]);
-
-  /**
-   * The premium the pastoralist actually owes. The purchase response is
-   * authoritative (it is the amount the backend wrote onto the policy); the quote
-   * is a fallback for the window before the policy exists. Decimal fields arrive
-   * as strings, so this is parsed rather than trusted to be a number. Note the
-   * platform fee comes OUT OF the premium, so it is never added on top.
-   */
-  const parsedAmountDue = Number(paymentInstructions?.amount ?? quote?.totalCost);
-  const amountDue = Number.isFinite(parsedAmountDue) && parsedAmountDue > 0 ? parsedAmountDue : null;
 
   // ── Queries ──────────────────────────────────────────────
 
@@ -351,12 +326,11 @@ export function LivestockOnboardingWizard() {
       });
     },
     onSuccess: (result) => {
-      // /policies/purchase returns { policy, paymentInstructions } — keep both:
-      // paymentInstructions.amount is the premium the STK push must charge.
+      // `paymentInstructions` on the purchase response is ignored. MicroCrop does not collect
+      // farmer premiums (blueprint §4.1); the partner collects in local currency through its
+      // own channel, off-platform. Purchase is the last step of onboarding.
       setPolicy(result.policy);
-      setPaymentInstructions(result.paymentInstructions ?? null);
-      setCurrentStep(stepIndex('payment'));
-      notifySuccess('Policy created', `Policy ${result.policy.policyNumber} is ready for payment.`);
+      notifySuccess('Policy created', `Policy ${result.policy.policyNumber} has been created.`);
     },
     onError: (error) => {
       notifyError(error, "Couldn't create the policy.");
@@ -364,101 +338,16 @@ export function LivestockOnboardingWizard() {
     onSettled: flight.release,
   });
 
-  const paymentMutation = useMutation({
-    mutationFn: (phoneNumber: string) => {
-      if (!policy) throw new Error('No policy created');
-      if (amountDue == null) throw new Error('Premium amount unavailable — re-open the policy to collect payment');
-      return api.initiatePayment({ policyId: policy.id, amount: amountDue, phoneNumber });
-    },
-    onSuccess: (result) => {
-      setPaymentRef(result.reference);
-      setPaymentStatus('polling');
-      const simulated = isSimulatedTransaction(result);
-      setPaymentSimulated(simulated);
-      // Replay guard: the backend returned the EXISTING transaction and sent no
-      // second STK prompt. Polling still applies — it is the same reference.
-      if (simulated) {
-        notifySuccess(
-          'Test payment started',
-          `No ${mobileMoneyLabel} prompt was sent and no money will be charged.`,
-        );
-      } else if (result.alreadyPending) {
-        notifySuccess('Payment prompt already pending', result.instructions);
-      } else {
-        notifySuccess(
-          'Payment request sent',
-          `Check the pastoralist's phone for the ${mobileMoneyLabel} prompt.`,
-        );
-      }
-    },
-    onError: (error) => {
-      notifyError(error, "Couldn't send the payment request.");
-    },
-    onSettled: flight.release,
-  });
-
-  // ── Payment status polling ─────────────────────────────
-
-  useEffect(() => {
-    if (paymentStatus !== 'polling' || !paymentRef) return;
-
-    let cancelled = false;
-    let attempts = 0;
-    const maxAttempts = 24;
-    let delay = 3000;
-
-    const poll = async () => {
-      if (cancelled || attempts >= maxAttempts) {
-        if (!cancelled && attempts >= maxAttempts) {
-          setPaymentStatus('failed');
-          notifyError(
-            null,
-            `Payment confirmation timed out. Check the pastoralist's ${mobileMoneyLabel} messages.`,
-          );
-        }
-        return;
-      }
-      attempts++;
-      try {
-        const status = await api.getPaymentStatusByRef(paymentRef);
-        if (cancelled) return;
-        if (status.status === 'COMPLETED') {
-          setPaymentStatus('completed');
-          queryClient.invalidateQueries({ queryKey: ['farmers'] });
-          queryClient.invalidateQueries({ queryKey: ['policies'] });
-          queryClient.invalidateQueries({ queryKey: ['herds'] });
-          notifySuccess('Payment successful', 'The policy is now active.');
-          return;
-        } else if (status.status === 'FAILED') {
-          setPaymentStatus('failed');
-          notifyError(null, status.message || 'The payment was not completed.');
-          return;
-        }
-      } catch {
-        // Transient error — continue polling
-      }
-      delay = Math.min(delay * 1.5, 15000);
-      if (!cancelled) setTimeout(poll, delay);
-    };
-
-    poll();
-
-    return () => { cancelled = true; };
-    // `mobileMoneyLabel` is in the deps because the timeout message names it. It is a stable
-    // string derived from the organization's market, so including it does not restart the poll
-    // in practice — but leaving it out would be a stale-closure bug the day the market resolves
-    // mid-poll, which is exactly the window a slow first page load creates.
-  }, [paymentStatus, paymentRef, queryClient, mobileMoneyLabel]);
 
   // ── Unsaved changes warning ────────────────────────────
 
   const hasData = !!farmer || !!herd;
   useEffect(() => {
-    if (!hasData || paymentStatus === 'completed') return;
+    if (!hasData || policy != null) return;
     const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [hasData, paymentStatus]);
+  }, [hasData, policy]);
 
   // ── Stepper ────────────────────────────────────────────
 
@@ -471,9 +360,9 @@ export function LivestockOnboardingWizard() {
    */
   const purchased = policy != null;
   const busy = registerMutation.isPending || kycMutation.isPending || createHerdMutation.isPending
-    || quoteMutation.isPending || purchaseMutation.isPending || paymentMutation.isPending;
+    || quoteMutation.isPending || purchaseMutation.isPending;
 
-  const doneState = { ...stepState, paymentCompleted: paymentStatus === 'completed' };
+  const doneState = stepState;
   const visited = (id: StepId) => visitedSteps.includes(stepIndex(id));
 
   /** In-step navigation. Like the stepper, it waits while a request is in flight. */
@@ -1116,9 +1005,18 @@ export function LivestockOnboardingWizard() {
                 Policy <span className="font-mono">{policy.policyNumber}</span> has been created.
                 Creating it again here would issue a second policy.
               </SavedRecordNote>
-              <Button className="w-full" size="lg" onClick={() => goTo('payment')}>
-                Continue to Payment
-              </Button>
+              <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground space-y-2">
+                <p className="font-medium text-foreground">Collect the premium through your own channel.</p>
+                <p>
+                  MicroCrop does not collect farmer premiums. Your organisation collects this
+                  premium in local currency through the channel it already uses, on its own books.
+                  Nothing on this dashboard sends a prompt to the pastoralist&apos;s phone.
+                </p>
+                <p>
+                  The policy exists and is recorded. It becomes active when your organisation
+                  confirms the premium was received.
+                </p>
+              </div>
             </>
           ) : (
             <>
@@ -1139,129 +1037,6 @@ export function LivestockOnboardingWizard() {
     );
   };
 
-  // ── Step: Payment ───────────────────────────────────────
-
-  const renderPaymentStep = () => {
-    if (!policy) {
-      return (
-        <Card>
-          <CardHeader>
-            <CardTitle>{mobileMoneyLabel} payment</CardTitle>
-            <CardDescription>Send a {mobileMoneyLabel} prompt to the pastoralist</CardDescription>
-          </CardHeader>
-          <CardContent>{renderMissingNotice('payment', 'collect payment')}</CardContent>
-        </Card>
-      );
-    }
-
-    if (paymentStatus === 'completed') {
-      return (
-        <Card className={paymentSimulated ? undefined : "border-success/50 bg-success/5"}>
-          <CardContent className="flex flex-col items-center justify-center space-y-4 pt-6 text-center">
-            {paymentSimulated && (
-              <SimulatedBanner className="w-full text-left">
-                This was a test payment. No {mobileMoneyLabel} prompt was sent, no money was charged, and the
-                policy below is test data — the pastoralist is NOT covered.
-              </SimulatedBanner>
-            )}
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/20 text-success">
-              <Check className="h-8 w-8" />
-            </div>
-            <div>
-              <h3 className="text-xl font-bold text-success">
-                {paymentSimulated ? 'Test Payment Settled' : 'Payment Successful!'}
-              </h3>
-              <p className="text-muted-foreground mt-2">
-                Policy <span className="font-medium text-foreground">{policy.policyNumber}</span> is now active.
-              </p>
-              {soldUnderLabel(policy.catalogueStatus) && (
-                <p className="text-sm text-muted-foreground mt-1">
-                  Sold as: {soldUnderLabel(policy.catalogueStatus)}
-                </p>
-              )}
-            </div>
-            <div className="mt-6 flex w-full gap-4">
-              <Button variant="outline" className="flex-1" onClick={() => navigate('/org/policies')}>View Policies</Button>
-              <Button className="flex-1" onClick={() => navigate(0)}>Onboard Another</Button>
-            </div>
-          </CardContent>
-        </Card>
-      );
-    }
-
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{mobileMoneyLabel} payment</CardTitle>
-          <CardDescription>Send a {mobileMoneyLabel} prompt to the pastoralist</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {paymentSimulated && (
-            <SimulatedBanner>
-              This is a test payment. No {mobileMoneyLabel} prompt was sent to the pastoralist and no money
-              will be charged — the policy it activates is test data.
-            </SimulatedBanner>
-          )}
-          <div className="rounded-lg border p-4 flex items-center justify-between">
-            <div>
-              <div className="text-sm text-muted-foreground">Amount to Pay</div>
-              {/*
-                This is the premium the STK push charges. It is NOT premium +
-                platformFee: the fee is deducted out of the premium. Both fields
-                are also decimal strings, so adding them concatenated text.
-              */}
-              <div className="text-2xl font-bold">{formatMoney(amountDue)}</div>
-            </div>
-            <Smartphone className="h-8 w-8 text-muted-foreground opacity-50" />
-          </div>
-
-          {paymentStatus === 'idle' || paymentStatus === 'failed' ? (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">{mobileMoneyLabel} phone number</label>
-                <Input 
-                  value={paymentPhone} 
-                  onChange={(e) => setPaymentPhone(e.target.value)} 
-                  placeholder={market?.phoneExample ?? ''}
-                />
-                <p className="text-xs text-muted-foreground">The prompt will be sent to this number.</p>
-              </div>
-              {amountDue == null && (
-                <p className="text-sm text-destructive">
-                  The premium for this policy is unavailable, so no payment request can be
-                  sent from here. Collect payment from the policy page instead.
-                </p>
-              )}
-              <Button
-                className="w-full"
-                onClick={() => {
-                  if (paymentPhone && amountDue != null) {
-                    submitIfReady('payment', () => paymentMutation.mutate(paymentPhone));
-                  }
-                }}
-                disabled={paymentMutation.isPending || !paymentPhone || amountDue == null}
-              >
-                {paymentMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                {paymentStatus === 'failed' ? 'Retry Payment' : 'Send Payment Prompt'}
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center space-y-4 py-8 text-center">
-              <Loader2 className="h-10 w-10 animate-spin text-primary" />
-              <div>
-                <h3 className="font-medium">Waiting for Payment</h3>
-                <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
-                  {paymentSimulated
-                    ? 'No prompt was sent — there is nothing for the pastoralist to confirm. Waiting for the test payment to settle.'
-                    : `A ${mobileMoneyLabel} prompt has been sent to the phone. Waiting for the pastoralist to enter their PIN...`}
-                </p>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    );
-  };
 
   // ══════════════════════════════════════════════════════
 
@@ -1283,7 +1058,6 @@ export function LivestockOnboardingWizard() {
         {STEPS[currentStep]?.id === 'herd' && renderHerdStep()}
         {STEPS[currentStep]?.id === 'quote' && renderQuoteStep()}
         {STEPS[currentStep]?.id === 'purchase' && renderPurchaseStep()}
-        {STEPS[currentStep]?.id === 'payment' && renderPaymentStep()}
       </div>
     </div>
   );

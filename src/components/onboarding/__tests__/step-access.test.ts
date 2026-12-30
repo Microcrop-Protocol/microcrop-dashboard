@@ -23,7 +23,6 @@ describe('fieldActionMissing', () => {
     expect(steps(fieldActionMissing('walk', empty))).toEqual(['register', 'kyc', 'plot']);
     expect(steps(fieldActionMissing('quote', empty))).toEqual(['register', 'kyc', 'plot', 'walk']);
     expect(steps(fieldActionMissing('purchase', empty))).toEqual(['register', 'kyc', 'plot', 'walk', 'quote']);
-    expect(steps(fieldActionMissing('payment', empty))).toEqual(['register', 'kyc', 'plot', 'walk', 'quote', 'purchase']);
   });
 
   it('phrases each gap as the thing to do', () => {
@@ -46,12 +45,11 @@ describe('fieldActionMissing', () => {
     expect(fieldActionMissing('purchase', walked)[0].label).toBe('Get a premium quote');
     expect(fieldActionMissing('purchase', { ...walked, staleQuote: true })[0].label).toMatch(/^Get a new quote/);
     expect(fieldActionMissing('purchase', { ...walked, quote: {} })).toEqual([]);
-    expect(steps(fieldActionMissing('payment', { ...walked, quote: {} }))).toEqual(['purchase']);
   });
 
   it('has nothing missing anywhere once the policy exists', () => {
     const bought = { farmer: approved, plot: {}, boundaryResult: {}, quote: null, policy: {} };
-    for (const id of ['register', 'consent', 'kyc', 'plot', 'walk', 'review', 'quote', 'purchase', 'payment'] as FieldStepId[]) {
+    for (const id of ['register', 'consent', 'kyc', 'plot', 'walk', 'review', 'quote', 'purchase'] as FieldStepId[]) {
       expect(fieldActionMissing(id, bought)).toEqual([]);
     }
   });
@@ -63,7 +61,7 @@ describe('fieldStepDone', () => {
 
   it('ticks a step only when its record exists', () => {
     const empty = { farmer: null, plot: null, boundaryResult: null, quote: null, policy: null };
-    for (const id of ['register', 'consent', 'kyc', 'plot', 'walk', 'review', 'quote', 'purchase', 'payment'] as FieldStepId[]) {
+    for (const id of ['register', 'consent', 'kyc', 'plot', 'walk', 'review', 'quote', 'purchase'] as FieldStepId[]) {
       expect(fieldStepDone(id, empty, all)).toBe(false);
     }
     expect(fieldStepDone('kyc', { ...empty, farmer: pending }, all)).toBe(false);
@@ -76,8 +74,10 @@ describe('fieldStepDone', () => {
     expect(fieldStepDone('consent', s, all)).toBe(true);
     expect(fieldStepDone('review', s, all)).toBe(true);
     expect(fieldStepDone('review', { ...s, boundaryResult: null }, all)).toBe(false);
-    expect(fieldStepDone('payment', { ...s, policy: {} }, all)).toBe(false);
-    expect(fieldStepDone('payment', { ...s, policy: {}, paymentCompleted: true }, all)).toBe(true);
+    // Purchase is the last step: the policy existing is what finishes the wizard. There is no
+    // payment step — MicroCrop does not collect farmer premiums (blueprint §4.1).
+    expect(fieldStepDone('purchase', s, all)).toBe(false);
+    expect(fieldStepDone('purchase', { ...s, policy: {} }, all)).toBe(true);
   });
 });
 
@@ -91,8 +91,7 @@ describe('livestockActionMissing', () => {
     expect(steps(livestockActionMissing('quote', { ...empty, farmer: approved }))).toEqual(['herd']);
     expect(steps(livestockActionMissing('purchase', { ...empty, farmer: approved, herd: {} }))).toEqual(['quote']);
     expect(livestockActionMissing('purchase', { ...empty, farmer: approved, herd: {}, quote: {} })).toEqual([]);
-    expect(steps(livestockActionMissing('payment', { ...empty, farmer: approved, herd: {}, quote: {} }))).toEqual(['purchase']);
-    expect(steps(livestockActionMissing('payment', empty))).toEqual(['register', 'kyc', 'herd', 'quote', 'purchase']);
+    expect(steps(livestockActionMissing('purchase', empty))).toEqual(['register', 'kyc', 'herd', 'quote']);
   });
 
   it('asks for a new quote when the season or peril changed', () => {
@@ -102,7 +101,7 @@ describe('livestockActionMissing', () => {
 
   it('ticks only steps whose record exists', () => {
     const empty2 = { farmer: null, herd: null, quote: null, policy: null };
-    for (const id of ['register', 'consent', 'kyc', 'herd', 'quote', 'purchase', 'payment'] as LivestockStepId[]) {
+    for (const id of ['register', 'consent', 'kyc', 'herd', 'quote', 'purchase'] as LivestockStepId[]) {
       expect(livestockStepDone(id, empty2, () => true)).toBe(false);
     }
     expect(livestockStepDone('herd', { ...empty2, herd: {} }, () => false)).toBe(true);

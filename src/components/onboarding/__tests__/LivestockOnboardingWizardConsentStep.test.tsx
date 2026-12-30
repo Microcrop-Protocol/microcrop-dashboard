@@ -57,7 +57,7 @@ describe('LivestockOnboardingWizard consent step', () => {
     const stepper = screen.getByRole('navigation', { name: /onboarding progress/i });
     const titles = within(stepper).getAllByRole('button').map((el) => el.textContent);
     expect(titles).toEqual([
-      'Register', 'Consent', 'Verify', 'Herd', 'Quote', 'Purchase', 'Payment',
+      'Register', 'Consent', 'Verify', 'Herd', 'Quote', 'Purchase',
     ]);
   });
 });
