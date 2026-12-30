@@ -1,17 +1,26 @@
 /**
- * THE FINANCIALS PAGE READS THE SHAPE THE SERVER ACTUALLY SENDS.
+ * THE FINANCIALS PAGE READS THE SHAPE THE SERVER SENDS, AND SAYS ONLY WHAT IT MAY.
  *
- * Every tile on this page rendered 0 for every organization, and the chart was permanently in
- * its empty state, because the page read a FLAT response — `data.totalPremiums`, `data.lossRatio`,
- * `data.timeseries` — that `GET /dashboard/org/financials` has never returned. The endpoint has
- * always answered `{ period, allTime, timeSeries, granularity }`.
+ * Two separate problems, fixed together.
  *
- * It was not caught because the `FinancialSummary` interface DECLARED the flat shape, so
- * `data?.totalPremiums` typechecked as a number and `undefined ?? 0` rendered as "0". A type that
- * asserts an unverified contract is worse than no type: it buys silence.
+ * SHAPE. Every tile rendered 0 for every organization and the chart was permanently empty,
+ * because the page read a FLAT response — `data.totalPremiums`, `data.lossRatio`,
+ * `data.timeseries` — that GET /dashboard/org/financials has never returned. It answers
+ * `{ period, allTime, timeSeries, granularity }`. It was not caught because the
+ * `FinancialSummary` interface DECLARED the flat shape, so `data?.totalPremiums` typechecked as
+ * a number and `undefined ?? 0` rendered as "0". A type that asserts an unverified contract is
+ * worse than no type: it buys silence.
  *
- * So these tests feed the real server shape and assert the figures reach the screen. A
- * regression to any flat field, or to `timeseries`, puts the zeros back and fails here.
+ * CLAIMS. Three tiles reported money MicroCrop does not move (blueprint §4.1): Total Payouts
+ * (MicroCrop originates none), Total Fees (deducted from a premium it never receives) and Loss
+ * Ratio (a ratio of the two). The premiums-vs-payouts chart had the same defect — one series
+ * could only ever be a flat zero, which beside a rising line is a claim about loss experience.
+ *
+ * What remains is WRITTEN PREMIUM: the premium quoted and frozen onto each policy at sale. That
+ * is a real figure about cover sold, and it is the partner who collects it.
+ *
+ * So these tests pin both halves: the real server shape reaches the screen, and the three
+ * unsupportable figures are absent.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -74,19 +83,18 @@ describe('the tiles', () => {
     mocks.getFinancialSummary.mockResolvedValue(summary());
     renderPage();
 
-    await screen.findByText('Premiums');
+    await screen.findByText('Written Premium');
     await waitFor(() => expect(screen.getByText('125K')).toBeInTheDocument());
-    expect(screen.getByText('385')).toBeInTheDocument();
-    expect(screen.getByText('6.3K')).toBeInTheDocument();
-    expect(screen.getByText('50%')).toBeInTheDocument();
-    expect(screen.getByText('3 policies written')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByText('41.7K')).toBeInTheDocument();
+    expect(screen.getByText('policies in this period')).toBeInTheDocument();
   });
 
   it('asks the server for the window it then names', async () => {
     mocks.getFinancialSummary.mockResolvedValue(summary());
     renderPage();
 
-    await screen.findByText('Premiums');
+    await screen.findByText('Written Premium');
     expect(mocks.getFinancialSummary).toHaveBeenCalledWith({ period: '30d' });
     expect(screen.getByText(/last 30 days/i)).toBeInTheDocument();
   });
@@ -95,43 +103,48 @@ describe('the tiles', () => {
     mocks.getFinancialSummary.mockResolvedValue(summary({ policyCount: 1 }));
     renderPage();
 
-    await waitFor(() => expect(screen.getByText('1 policy written')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('policy in this period')).toBeInTheDocument());
+  });
+
+  it('says MicroCrop does not hold or move the premium', async () => {
+    mocks.getFinancialSummary.mockResolvedValue(summary());
+    renderPage();
+
+    await screen.findByText('Written Premium');
+    expect(screen.getByText(/MicroCrop does not hold or move funds/i)).toBeInTheDocument();
+    expect(screen.getByText(/Quoted and frozen at sale/i)).toBeInTheDocument();
   });
 });
 
-describe('the loss ratio', () => {
-  it('shows a dash and the server reason when there is no USDC basis — never 0%', async () => {
+describe('the figures this page may not state', () => {
+  // Each of these was a tile. None was imprecise; each was a claim the platform cannot support.
+  it('reports no payouts, no fees and no loss ratio, whatever the server sends', async () => {
     mocks.getFinancialSummary.mockResolvedValue(
-      summary({
-        lossRatio: null,
-        lossRatioUnavailableReason: 'No policy in this period carries a USDC premium (premiumUsdc).',
+      summary({ payouts: 385, fees: 6250, lossRatio: 0.5, lossRatioUnavailableReason: null }),
+    );
+    renderPage();
+
+    await screen.findByText('Written Premium');
+    expect(screen.queryByText(/payout/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Total Fees$/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/loss ratio/i)).not.toBeInTheDocument();
+    // The server's own figures are not rendered anywhere on the page.
+    expect(screen.queryByText('50%')).not.toBeInTheDocument();
+    expect(screen.queryByText('6.3K')).not.toBeInTheDocument();
+  });
+
+  it('plots written premium only — a flat zero payout series is itself a claim', async () => {
+    mocks.getFinancialSummary.mockResolvedValue(
+      summary({}, {
+        timeSeries: [{ date: '2026-12-01T00:00:00.000Z', premiumsCollected: '41666.67', payoutsAmount: '0' }],
       }),
     );
     renderPage();
 
-    await screen.findByText('Loss Ratio');
-    await waitFor(() => expect(screen.getByText(/carries a USDC premium/)).toBeInTheDocument());
-    // The specific falsehood: a book with no computable ratio reading as no losses.
-    expect(screen.queryByText('0%')).not.toBeInTheDocument();
-  });
-
-  it('flags a ratio above 0.8 on the tile', async () => {
-    mocks.getFinancialSummary.mockResolvedValue(summary({ lossRatio: 0.95 }));
-    const { container } = renderPage();
-
-    await waitFor(() => expect(screen.getByText('95%')).toBeInTheDocument());
-    expect(container.querySelector('.border-error')).not.toBeNull();
-  });
-
-  it('does not flag a null ratio as a bad one', async () => {
-    mocks.getFinancialSummary.mockResolvedValue(
-      summary({ lossRatio: null, lossRatioUnavailableReason: 'No policies were written in this period.' }),
+    const chart = await screen.findByTestId('area-chart');
+    await waitFor(() =>
+      expect(JSON.parse(chart.textContent || '[]')).toEqual([{ date: '2026-12-01', premiums: 41666.67 }]),
     );
-    const { container } = renderPage();
-
-    await screen.findByText('Loss Ratio');
-    await waitFor(() => expect(screen.getByText(/No policies were written/)).toBeInTheDocument());
-    expect(container.querySelector('.border-error')).toBeNull();
   });
 });
 
@@ -150,8 +163,8 @@ describe('the chart', () => {
     const chart = await screen.findByTestId('area-chart');
     await waitFor(() =>
       expect(JSON.parse(chart.textContent || '[]')).toEqual([
-        { date: '2026-12-01', premiums: 41666.67, payouts: 0 },
-        { date: '2026-12-02', premiums: 83333.33, payouts: 385 },
+        { date: '2026-12-01', premiums: 41666.67 },
+        { date: '2026-12-02', premiums: 83333.33 },
       ]),
     );
   });
@@ -172,7 +185,7 @@ describe('the chart', () => {
 
     const chart = await screen.findByTestId('area-chart');
     await waitFor(() =>
-      expect(JSON.parse(chart.textContent || '[]')).toEqual([{ date: '2026-12-01', premiums: 0, payouts: 0 }]),
+      expect(JSON.parse(chart.textContent || '[]')).toEqual([{ date: '2026-12-01', premiums: 0 }]),
     );
   });
 });
