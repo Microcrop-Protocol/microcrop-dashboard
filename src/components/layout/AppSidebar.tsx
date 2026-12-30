@@ -37,7 +37,6 @@ import {
   PackageSearch,
 } from "lucide-react";
 import { docsUrl } from "@/lib/docs";
-import { isBaseSettlementEnabled } from "@/lib/explorer";
 import {
   Collapsible,
   CollapsibleContent,
@@ -65,11 +64,6 @@ interface NavItem {
    * the line is not offered there at all, so a nav entry would only lead to a "not offered" page.
    */
   livestock?: boolean;
-  /**
-   * A Base-only surface (the PlatformTreasury contract). Hidden while Base settlement is retired
-   * (VITE_BASE_SETTLEMENT_ENABLED unset): its data is read from a chain MicroCrop no longer runs.
-   */
-  baseOnly?: boolean;
 }
 
 const platformNavItems: NavItem[] = [
@@ -77,7 +71,6 @@ const platformNavItems: NavItem[] = [
   { title: "Organizations", href: "/platform/organizations", icon: Building2 },
   { title: "Insurance Units", href: "/platform/insurance-units", icon: MapPin },
   { title: "Product Catalogue", href: "/platform/catalogue", icon: PackageSearch },
-  { title: "Treasury", href: "/platform/treasury", icon: Landmark, baseOnly: true },
   { title: "KYB Review", href: "/platform/kyb-review", icon: ClipboardCheck },
   { title: "Invitations", href: "/platform/invitations", icon: Mail },
   { title: "Blog", href: "/platform/blog", icon: Newspaper },
@@ -103,13 +96,11 @@ const orgNavItems: NavItem[] = [
   { title: "Livestock Onboarding", href: "/org/livestock-onboard", icon: ClipboardPlus, permission: "herd:create", livestock: true },
   { title: "Farmers", href: "/org/farmers", icon: Users, permission: "farmer:read" },
   { title: "Policies", href: "/org/policies", icon: FileText, permission: "policy:read" },
-  { title: "Payouts", href: "/org/payouts", icon: DollarSign, permission: "payout:read" },
   { title: "Plots", href: "/org/plots", icon: MapPin, permission: "plot:read" },
   { title: "Herds", href: "/org/herds", icon: MapPin, permission: "herd:read", livestock: true },
   { title: "Forage Alerts", href: "/org/forage-alerts", icon: Sprout, permission: "satellite:read", livestock: true },
   { title: "Damage", href: "/org/damage", icon: AlertTriangle, permission: "damage:read" },
   { title: "Financials", href: "/org/financials", icon: BarChart3, permission: "financials:read" },
-  { title: "Reserve", href: "/org/reserve", icon: PiggyBank, permission: "reserve:read" },
   { title: "Staff", href: "/org/staff", icon: UserCog, can: "manageStaff" },
   { title: "Developers", href: "/org/developers", icon: Code2, adminOnly: true },
   { title: "Export", href: "/org/export", icon: Download, can: "exportData" },
@@ -157,7 +148,6 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
   const navItems = withDocsLink(
     (isPlatformAdmin() ? platformNavItems : orgNavItems).filter((item) => {
       if (item.livestock && livestockNotOffered) return false;
-      if (item.baseOnly && !isBaseSettlementEnabled()) return false;
       if (item.adminOnly) return perms.isAdmin;
       if (item.can) return perms.can[item.can];
       if (item.permission) return perms.has(item.permission);

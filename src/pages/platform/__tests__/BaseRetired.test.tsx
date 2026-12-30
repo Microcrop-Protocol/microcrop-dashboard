@@ -1,7 +1,7 @@
 /**
  * BASE RETIRED (phase 1). With VITE_BASE_SETTLEMENT_ENABLED unset (the default) a platform
  * admin is offered no Base action: no wallet provisioning, no on-chain reserve ratio, no
- * BaseScan link, no reserve read, and the PlatformTreasury page queries nothing. The switch
+ * BaseScan link and no reserve read. The switch
  * set to "true" restores them, which is what makes phase 1 reversible.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,14 +18,12 @@ const mocks = vi.hoisted(() => ({
   getOrgPayoutsAsPlatform: vi.fn(),
   platformProvisionWallet: vi.fn(),
   platformSetReserveRatio: vi.fn(),
-  getTreasuryStats: vi.fn(),
 }));
 
 vi.mock('@/lib/api', () => ({ api: mocks }));
 vi.mock('@/components/platform/OrgCapabilitiesCard', () => ({ OrgCapabilitiesCard: () => null }));
 
 import OrganizationDetailPage from '../OrganizationDetailPage';
-import TreasuryPage from '../TreasuryPage';
 
 function renderAt(ui: ReactElement, path = '/platform/organizations/org-1') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
@@ -59,7 +57,6 @@ beforeEach(() => {
   mocks.getOrgReserve.mockResolvedValue({ walletAddress: ORG.walletAddress, solvent: true, reserveUsdc: 1, requiredUsdc: 1, headroomUsdc: 0 });
   mocks.getOrgPoliciesAsPlatform.mockResolvedValue({ data: [] });
   mocks.getOrgPayoutsAsPlatform.mockResolvedValue({ data: [] });
-  mocks.getTreasuryStats.mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -81,11 +78,6 @@ describe('with Base retired (default)', () => {
     expect(mocks.getOrgReserve).not.toHaveBeenCalled();
   });
 
-  it('shows the treasury as retired and queries nothing', async () => {
-    renderAt(<TreasuryPage />, '/platform/treasury');
-    expect(screen.getByText('There is no platform treasury')).toBeInTheDocument();
-    expect(mocks.getTreasuryStats).not.toHaveBeenCalled();
-  });
 });
 
 describe('with the Base switch on', () => {
@@ -102,8 +94,4 @@ describe('with the Base switch on', () => {
     await waitFor(() => expect(mocks.getOrgReserve).toHaveBeenCalledWith('org-1'));
   });
 
-  it('queries the treasury again', async () => {
-    renderAt(<TreasuryPage />, '/platform/treasury');
-    await waitFor(() => expect(mocks.getTreasuryStats).toHaveBeenCalled());
-  });
 });

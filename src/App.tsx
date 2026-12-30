@@ -34,7 +34,6 @@ const PlatformActivityPage = lazyRetry(() => import("@/pages/platform/PlatformAc
 const WeatherStationsPage = lazyRetry(() => import("@/pages/platform/WeatherStationsPage"));
 const KYBReviewPage = lazyRetry(() => import("@/pages/platform/OrgKybReviewPage"));
 const InvitationsPage = lazyRetry(() => import("@/pages/platform/InvitationsPage"));
-const TreasuryPage = lazyRetry(() => import("@/pages/platform/TreasuryPage"));
 const PostsListPage = lazyRetry(() => import("@/pages/platform/blog/PostsListPage"));
 const PostEditorPage = lazyRetry(() => import("@/pages/platform/blog/PostEditorPage"));
 const BlogCategoriesPage = lazyRetry(() => import("@/pages/platform/blog/CategoriesPage"));
@@ -48,7 +47,6 @@ const FarmerImportPage = lazyRetry(() => import("@/pages/org/FarmerImportPage"))
 const PoliciesPage = lazyRetry(() => import("@/pages/org/PoliciesPage"));
 const PolicyDetailPage = lazyRetry(() => import("@/pages/org/PolicyDetailPage"));
 const NewPolicyPage = lazyRetry(() => import("@/pages/org/NewPolicyPage"));
-const PayoutsPage = lazyRetry(() => import("@/pages/org/PayoutsPage"));
 const DeterminationsPage = lazyRetry(() => import("@/pages/org/DeterminationsPage"));
 const DeterminationDetailPage = lazyRetry(() => import("@/pages/org/DeterminationDetailPage"));
 const PlotsPage = lazyRetry(() => import("@/pages/org/PlotsPage"));
@@ -56,7 +54,6 @@ const PlotWeatherPage = lazyRetry(() => import("@/pages/org/PlotWeatherPage"));
 const DamagePage = lazyRetry(() => import("@/pages/org/DamagePage"));
 const FinancialsPage = lazyRetry(() => import("@/pages/org/FinancialsPage"));
 const SettingsPage = lazyRetry(() => import("@/pages/org/SettingsPage"));
-const ReservePage = lazyRetry(() => import("@/pages/org/ReservePage"));
 const StaffPage = lazyRetry(() => import("@/pages/org/StaffPage"));
 const ExportPage = lazyRetry(() => import("@/pages/org/ExportPage"));
 const OrgActivityPage = lazyRetry(() => import("@/pages/org/OrgActivityPage"));
@@ -176,7 +173,6 @@ const App = () => (
                 <Route path="weather-stations" element={<WeatherStationsPage />} />
                 <Route path="kyb-review" element={<KYBReviewPage />} />
                 <Route path="invitations" element={<InvitationsPage />} />
-                <Route path="treasury" element={<TreasuryPage />} />
                 <Route path="blog" element={<PostsListPage />} />
                 <Route path="blog/new" element={<PostEditorPage />} />
                 <Route path="blog/categories" element={<BlogCategoriesPage />} />
@@ -202,7 +198,6 @@ const App = () => (
                 <Route path="policies" element={<ProtectedRoute requiredPermission="policy:read"><PoliciesPage /></ProtectedRoute>} />
                 <Route path="policies/new" element={<ProtectedRoute requiredCan="writePolicies"><NewPolicyPage /></ProtectedRoute>} />
                 <Route path="policies/:policyId" element={<ProtectedRoute requiredPermission="policy:read"><PolicyDetailPage /></ProtectedRoute>} />
-                <Route path="payouts" element={<ProtectedRoute requiredPermission="payout:read"><PayoutsPage /></ProtectedRoute>} />
                 {/* Gated on `determination:read`, NOT on the service tier: both tiers determine,
                     and tier-gating the read would hide the Determination plan's one deliverable
                     from the partners who bought it. The write inside (settlement:report) is
@@ -213,7 +208,6 @@ const App = () => (
                 <Route path="plots/:plotId/weather" element={<ProtectedRoute requiredPermission="satellite:read"><PlotWeatherPage /></ProtectedRoute>} />
                 <Route path="damage" element={<ProtectedRoute requiredPermission="damage:read"><DamagePage /></ProtectedRoute>} />
                 <Route path="financials" element={<ProtectedRoute requiredPermission="financials:read"><FinancialsPage /></ProtectedRoute>} />
-                <Route path="reserve" element={<ProtectedRoute requiredPermission="reserve:read"><ReservePage /></ProtectedRoute>} />
                 {/* Settings, with Verification (KYB) as its first tab. The tab is a ROUTE
                     segment so /org/settings/verification is linkable and survives a reload —
                     see SettingsPage. */}

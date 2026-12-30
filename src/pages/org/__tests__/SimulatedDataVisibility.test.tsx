@@ -50,7 +50,6 @@ vi.mock('@/lib/notify', () => ({
 }));
 
 import PoliciesPage from '../PoliciesPage';
-import PayoutsPage from '../PayoutsPage';
 import PolicyDetailPage from '../PolicyDetailPage';
 
 /** The badge text, as a matcher tolerant of the whitespace JSX introduces. */
@@ -208,65 +207,6 @@ describe('policies list', () => {
     mocks.getPolicies.mockResolvedValue({ data: [basePolicy()], total: 1 });
 
     renderPage(<PoliciesPage />);
-
-    await rowFor('POL-REAL-0001');
-    expect(screen.queryByRole('note')).not.toBeInTheDocument();
-    expect(screen.queryByText(MARKER)).not.toBeInTheDocument();
-  });
-});
-
-describe('payouts list', () => {
-  it('marks the simulated payout and leaves the real one unmarked', async () => {
-    mocks.getPayouts.mockResolvedValue({
-      data: [basePayout(), simulatedPayout()],
-      total: 2,
-    });
-
-    renderPage(<PayoutsPage />);
-
-    const simRow = await rowFor('POL-SIM-0002');
-    const realRow = await rowFor('POL-REAL-0001');
-
-    expect(within(simRow).getByText(MARKER)).toBeInTheDocument();
-    expect(within(realRow).queryByText(MARKER)).not.toBeInTheDocument();
-    expect(within(simRow).getByText('COMPLETED')).toBeInTheDocument();
-  });
-
-  it('marks a sandbox payout that has not settled yet, via its policy', async () => {
-    // No mpesaRef exists until settlement, so the parent policy is the only signal
-    // while the payout is in flight.
-    mocks.getPayouts.mockResolvedValue({
-      data: [simulatedPayout({ status: 'PROCESSING', mpesaRef: null })],
-      total: 1,
-    });
-
-    renderPage(<PayoutsPage />);
-
-    const simRow = await rowFor('POL-SIM-0002');
-    expect(within(simRow).getByText(MARKER)).toBeInTheDocument();
-  });
-
-  it('says how much of the headline total is not real money', async () => {
-    mocks.getPayouts.mockResolvedValue({
-      data: [basePayout(), simulatedPayout()],
-      total: 2,
-    });
-
-    renderPage(<PayoutsPage />);
-
-    const note = await screen.findByRole('note');
-    expect(note).toHaveTextContent(/1 of these 2 payouts is test data/i);
-    // No currency token: this test renders the page with no organization resolved, so the
-    // market is unknown and the amount is deliberately shown WITHOUT a currency rather than
-    // being labelled KES on a partner whose currency has not been confirmed. See lib/market.
-    expect(note).toHaveTextContent(/worth 8,000/);
-    expect(note).toHaveTextContent(/no money reached any farmer/i);
-  });
-
-  it('shows no warning when every payout is real', async () => {
-    mocks.getPayouts.mockResolvedValue({ data: [basePayout()], total: 1 });
-
-    renderPage(<PayoutsPage />);
 
     await rowFor('POL-REAL-0001');
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
