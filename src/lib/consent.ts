@@ -15,17 +15,46 @@ import type { ConsentMethod, ConsentStatus } from '@/types';
 import type { StatusBadgeProps } from '@/components/ui/status-badge';
 
 /**
- * How the consent was captured. Mirrors the backend `CONSENT_METHODS` /
- * Prisma `ConsentMethod` enum exactly — the backend validator rejects anything else.
+ * Every method the backend `CONSENT_METHODS` / Prisma `ConsentMethod` enum holds, with its
+ * operator-facing label. This is the LABEL map, not the picker: a record that already carries a
+ * method must render as words whether or not that method can still be chosen, so nothing here
+ * is ever removed while the enum holds it.
  */
-export const CONSENT_METHOD_OPTIONS: { value: ConsentMethod; label: string }[] = [
-  { value: 'IN_PERSON_VERBAL_ATTESTED', label: 'In person — verbal, attested by the agent' },
-  { value: 'IN_PERSON_SIGNATURE', label: 'In person — farmer signature' },
-  { value: 'SMS_REPLY', label: 'SMS reply' },
-  { value: 'USSD', label: 'USSD' },
-  { value: 'WEB_FORM', label: 'Web form' },
-  { value: 'PAPER_RECORD_IMPORT', label: 'Paper record import (backfill)' },
-];
+export const CONSENT_METHOD_LABELS: Record<ConsentMethod, string> = {
+  IN_PERSON_VERBAL_ATTESTED: 'In person — verbal, attested by the agent',
+  IN_PERSON_SIGNATURE: 'In person — farmer signature',
+  SMS_REPLY: 'SMS reply',
+  USSD: 'USSD',
+  WEB_FORM: 'Web form',
+  PAPER_RECORD_IMPORT: 'Paper record import (backfill)',
+};
+
+/**
+ * Methods a method the backend will NOT see from the interactive consent control, and why.
+ *
+ * USSD: MicroCrop does not operate a USSD channel. There is no `POST /api/ussd`, no USSD
+ * session is ever created, and no farmer has ever enrolled or consented over one. Offering it
+ * here asked a field agent to attest that consent was captured through a channel that does not
+ * exist, and the resulting record would be indistinguishable from one that was. The enum member
+ * and the backend validator are untouched — removing those is a data decision, not a UI one, and
+ * bulk import still accepts USSD because there a PARTNER is attesting its OWN historical
+ * capture rather than claiming MicroCrop's.
+ */
+const NOT_OFFERED_INTERACTIVELY: ConsentMethod[] = ['USSD'];
+
+/**
+ * How the consent was captured — the options an operator may actually choose. A subset of the
+ * backend enum: offering a method the server refuses is a control that 400s in a farmer's face,
+ * and offering one MicroCrop cannot perform is worse than that.
+ */
+export const CONSENT_METHOD_OPTIONS: { value: ConsentMethod; label: string }[] = (
+  Object.keys(CONSENT_METHOD_LABELS) as ConsentMethod[]
+)
+  .filter((value) => !NOT_OFFERED_INTERACTIVELY.includes(value))
+  .map((value) => ({ value, label: CONSENT_METHOD_LABELS[value] }));
+
+/** Every enum member, for the places that must still accept what the server accepts. */
+export const CONSENT_METHOD_ALL: ConsentMethod[] = Object.keys(CONSENT_METHOD_LABELS) as ConsentMethod[];
 
 /**
  * The consent document ids the backend registry knows (`src/config/consent.js`). Bulk import
@@ -34,7 +63,9 @@ export const CONSENT_METHOD_OPTIONS: { value: ConsentMethod; label: string }[] =
 export const CONSENT_DOCUMENT_IDS = ['FARMER_DATA_PROCESSING', 'FARMER_POLICY_TERMS'] as const;
 
 export function consentMethodLabel(method: ConsentMethod | string): string {
-  return CONSENT_METHOD_OPTIONS.find((m) => m.value === method)?.label ?? String(method);
+  // Reads the LABEL map, not the picker — a stored or imported USSD record still renders as
+  // words even though USSD can no longer be chosen.
+  return CONSENT_METHOD_LABELS[method as ConsentMethod] ?? String(method);
 }
 
 /**

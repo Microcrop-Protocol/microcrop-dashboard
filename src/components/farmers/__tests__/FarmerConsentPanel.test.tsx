@@ -323,19 +323,29 @@ describe('FarmerConsentPanel — capture', () => {
     );
   });
 
-  it('offers every method the backend enum accepts', async () => {
+  it('offers every method an agent can actually perform', async () => {
     renderPanel();
     await screen.findByLabelText(/in person — verbal/i);
     for (const label of [
       /in person — verbal/i,
       /in person — farmer signature/i,
       /^SMS reply$/i,
-      /^USSD$/i,
       /^web form$/i,
       /paper record import/i,
     ]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
+  });
+
+  it('does NOT offer USSD — MicroCrop operates no USSD channel', async () => {
+    // The enum member still exists and the server still accepts it; what is wrong is asking a
+    // field agent to attest a capture through a channel that does not exist. The record it
+    // wrote would have been indistinguishable from one that did.
+    renderPanel();
+    await screen.findByLabelText(/in person — verbal/i);
+
+    expect(screen.queryByLabelText(/^USSD$/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^USSD$/)).not.toBeInTheDocument();
   });
 
   it('passes an evidence reference through when one is given', async () => {
