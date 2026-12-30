@@ -128,8 +128,8 @@ describe('OnboardingWizard consent step', () => {
 
   it('reports the step count including the consent step', async () => {
     renderWizard();
-    // "of 9" only once CROP_UNDERWRITING resolves: without it the wizard ends at Review.
-    expect(await screen.findByText(/Step 1 of 9: Register/)).toBeInTheDocument();
+    // "of 8" only once CROP_UNDERWRITING resolves: without it the wizard ends at Review.
+    expect(await screen.findByText(/Step 1 of 8: Register/)).toBeInTheDocument();
   });
 
   /**
@@ -140,7 +140,7 @@ describe('OnboardingWizard consent step', () => {
     renderWizard();
     await registerAFarmer();
 
-    expect(await screen.findByText(/Step 2 of 9: Consent/)).toBeInTheDocument();
+    expect(await screen.findByText(/Step 2 of 8: Consent/)).toBeInTheDocument();
     expect(screen.getByTestId('consent-panel')).toHaveTextContent('farmer-1');
     expect(screen.queryByRole('button', { name: /confirm identity verification/i })).not.toBeInTheDocument();
   });
@@ -161,7 +161,7 @@ describe('OnboardingWizard consent step', () => {
     expect(continueButton).toBeEnabled();
     fireEvent.click(continueButton);
 
-    expect(await screen.findByText(/Step 3 of 9: Verify/)).toBeInTheDocument();
+    expect(await screen.findByText(/Step 3 of 8: Verify/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /confirm identity verification/i })).toBeInTheDocument();
   });
 
@@ -173,6 +173,6 @@ describe('OnboardingWizard consent step', () => {
     fireEvent.click(await screen.findByRole('button', { name: /confirm identity verification/i }));
 
     await waitFor(() => expect(mocks.fieldVerifyKyc).toHaveBeenCalledWith('farmer-1'));
-    expect(await screen.findByText(/Step 4 of 9: Plot/)).toBeInTheDocument();
+    expect(await screen.findByText(/Step 4 of 8: Plot/)).toBeInTheDocument();
   });
 });

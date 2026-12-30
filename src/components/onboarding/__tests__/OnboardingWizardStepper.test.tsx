@@ -19,8 +19,6 @@ const mocks = vi.hoisted(() => ({
   createPlot: vi.fn(),
   getPolicyQuote: vi.fn(),
   purchasePolicy: vi.fn(),
-  initiatePayment: vi.fn(),
-  getPaymentStatusByRef: vi.fn(),
   getCatalogue: vi.fn(),
   getMyOrganization: vi.fn(),
   getMyCapabilities: vi.fn(),
@@ -76,12 +74,12 @@ function stepButton(title: string) {
   return within(nav).getByRole('button', { name: new RegExp(`^${title}( \\(completed\\))?$`) });
 }
 
-const STEP_TITLES = ['Register', 'Consent', 'Verify', 'Plot', 'Boundary', 'Review', 'Quote', 'Purchase', 'Payment'];
+const STEP_TITLES = ['Register', 'Consent', 'Verify', 'Plot', 'Boundary', 'Review', 'Quote', 'Purchase'];
 
 /** Every API call that writes, or prices. None may happen while a prerequisite is missing. */
 const writes = () => [
   mocks.registerFarmer, mocks.fieldVerifyKyc, mocks.createPlot, mocks.getPolicyQuote,
-  mocks.purchasePolicy, mocks.initiatePayment,
+  mocks.purchasePolicy,
 ];
 
 /** The refusal shown on a submit with gaps. */
@@ -149,13 +147,13 @@ async function reachQuoteStep() {
   await screen.findByRole('button', { name: /get quote/i });
 }
 
-/** …→ quote → purchase, landing on the payment step. */
-async function reachPaymentStep() {
+/** …→ quote → purchase. Purchase is the last step: the policy exists and the wizard is done. */
+async function reachPurchasedPolicy() {
   await reachQuoteStep();
   fireEvent.click(screen.getByRole('button', { name: /get quote/i }));
   fireEvent.click(await screen.findByRole('button', { name: /continue to purchase/i }));
   fireEvent.click(await screen.findByRole('button', { name: /purchase policy/i }));
-  await screen.findByRole('button', { name: /send .* request/i });
+  await screen.findByText(/collect the premium through your own channel/i);
 }
 
 beforeEach(() => {
@@ -179,10 +177,7 @@ beforeEach(() => {
   });
   mocks.purchasePolicy.mockReset().mockResolvedValue({
     policy: { id: 'policy-1', policyNumber: 'POL-0001' },
-    paymentInstructions: { amount: 550 },
   });
-  mocks.initiatePayment.mockReset();
-  mocks.getPaymentStatusByRef.mockReset();
 });
 
 
@@ -202,7 +197,7 @@ describe('OnboardingWizard stepper', () => {
   it('opens every step from a fresh wizard, in any order, without crashing', async () => {
     renderWizard();
     await waitFor(() => expect(screen.getByLabelText(/^county/i)).toBeInTheDocument());
-    const order = ['Payment', 'Consent', 'Review', 'Purchase', 'Boundary', 'Quote', 'Verify', 'Plot', 'Register', 'Payment', 'Quote'];
+    const order = ['Consent', 'Review', 'Purchase', 'Boundary', 'Quote', 'Verify', 'Plot', 'Register', 'Quote'];
     for (const title of order) {
       const button = stepButton(title);
       expect(button).not.toHaveAttribute('aria-disabled');
@@ -242,13 +237,6 @@ describe('OnboardingWizard stepper', () => {
       'Register the farmer (Register)', "Verify the farmer's identity (Verify)", 'Create the plot (Plot)',
     ]);
     expect(screen.queryByRole('button', { name: 'Finish walk' })).not.toBeInTheDocument();
-
-    fireEvent.click(stepButton('Payment'));
-    notice = screen.getByTestId('step-missing-notice');
-    expect(notice).toHaveTextContent('Before you can collect payment:');
-    expect(gapLinks(notice)).toHaveLength(6);
-    expect(gapLinks(notice).at(-1)).toBe('Purchase the policy (Purchase)');
-    expect(screen.queryByRole('button', { name: /send .* request/i })).not.toBeInTheDocument();
 
     fireEvent.click(stepButton('Review'));
     expect(screen.getByTestId('step-missing-notice')).toHaveTextContent('Walk the plot boundary (Boundary)');
@@ -415,21 +403,23 @@ describe('OnboardingWizard stepper', () => {
 
   it('jumps straight to any step once everything exists', async () => {
     renderWizard();
-    await reachPaymentStep();
+    await reachPurchasedPolicy();
     fireEvent.click(stepButton('Register'));
     await screen.findByText('Farmer Registered');
 
-    fireEvent.click(stepButton('Payment'));
-    expect(stepButton('Payment')).toHaveAttribute('aria-current', 'step');
-    expect(screen.getByRole('button', { name: /send .* request/i })).toBeInTheDocument();
-    for (const title of ['Register', 'Consent', 'Verify', 'Plot', 'Boundary', 'Review', 'Quote', 'Purchase']) {
+    fireEvent.click(stepButton('Purchase'));
+    expect(stepButton('Purchase')).toHaveAttribute('aria-current', 'step');
+    // Purchase is terminal: it tells the agent the partner collects the premium, and offers no
+    // control that would charge anyone.
+    expect(screen.getByText(/collect the premium through your own channel/i)).toBeInTheDocument();
+    for (const title of ['Register', 'Consent', 'Verify', 'Plot', 'Boundary', 'Review', 'Quote']) {
       expect(stepButton(title)).toHaveAccessibleName(`${title} (completed)`);
     }
   });
 
   it('after purchase, no earlier step can submit again', async () => {
     renderWizard();
-    await reachPaymentStep();
+    await reachPurchasedPolicy();
 
     fireEvent.click(stepButton('Purchase'));
     expect(await screen.findByRole('note')).toHaveTextContent(/Policy POL-0001 has been purchased/);
@@ -517,7 +507,7 @@ describe('OnboardingWizard stepper', () => {
     expect(await screen.findByText(/Sum Insured: KES 50,000/)).toBeInTheDocument();
     expect(screen.getByText(/KES 2,750/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /purchase policy/i }));
-    await screen.findByRole('button', { name: /send .* request/i });
+    await screen.findByText(/collect the premium through your own channel/i);
 
     expect(mocks.getPolicyQuote).toHaveBeenCalledTimes(2);
     expect(mocks.getPolicyQuote).toHaveBeenLastCalledWith(expect.objectContaining({ sumInsured: 50000 }));
@@ -543,11 +533,11 @@ describe('OnboardingWizard stepper', () => {
     renderWizard();
     const nav = screen.getByRole('navigation', { name: /onboarding progress/i });
     const live = within(nav).getAllByRole('status')[0];
-    await waitFor(() => expect(live).toHaveTextContent('Step 1 of 9: Register'));
+    await waitFor(() => expect(live).toHaveTextContent('Step 1 of 8: Register'));
     fireEvent.click(stepButton('Quote'));
-    expect(live).toHaveTextContent('Step 7 of 9: Quote');
+    expect(live).toHaveTextContent('Step 7 of 8: Quote');
     fireEvent.click(stepButton('Plot'));
-    expect(live).toHaveTextContent('Step 4 of 9: Plot');
+    expect(live).toHaveTextContent('Step 4 of 8: Plot');
   });
 
   it('pauses navigation while a request is in flight', async () => {
@@ -604,9 +594,9 @@ describe('OnboardingWizard stepper', () => {
   it('survives pressing every action on every step in a scrambled order', async () => {
     renderWizard();
     await waitFor(() => expect(screen.getByLabelText(/^county/i)).toBeInTheDocument());
-    const actions = /register farmer|confirm identity verification|create plot|get quote|purchase policy|send .* request|^continue$|^finish$|add cover|re-walk boundary/i;
+    const actions = /register farmer|confirm identity verification|create plot|get quote|purchase policy|^continue$|^finish$|add cover|re-walk boundary/i;
     let pressed = 0;
-    for (const title of ['Purchase', 'Payment', 'Quote', 'Review', 'Boundary', 'Verify', 'Plot', 'Consent', 'Register', 'Purchase']) {
+    for (const title of ['Purchase', 'Quote', 'Review', 'Boundary', 'Verify', 'Plot', 'Consent', 'Register', 'Purchase']) {
       fireEvent.click(stepButton(title));
       const card = screen.getByRole('heading', { name: /field onboarding/i }).parentElement?.parentElement as HTMLElement;
       for (const button of within(card).queryAllByRole('button', { name: actions })) {
@@ -623,7 +613,7 @@ describe('OnboardingWizard stepper', () => {
 
 /**
  * OBSERVATION WITHOUT COVERAGE. Registering a farmer and capturing their plot is a service of
- * its own; Quote, Purchase and Payment are a different one. An organization that does not hold
+ * its own; Quote and Purchase are a different one. An organization that does not hold
  * CROP_UNDERWRITING is never shown the coverage steps and its visit ends at Review — and one
  * that does hold it is OFFERED cover there rather than carried into it.
  */

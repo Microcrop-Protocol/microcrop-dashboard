@@ -12,7 +12,7 @@ import { useCallback, useRef, useState } from 'react';
  *
  * This file is the single source of truth for those prerequisites. The same lists drive the
  * inline notice on a step that cannot show anything meaningful without earlier data (the
- * boundary walk needs a saved plot to attach to, payment needs a policy).
+ * boundary walk needs a saved plot to attach to, purchase needs a quote).
  *
  * Two requirements are stricter than the data alone, and stay requirements: identity
  * verification before the plot or herd is created, and the boundary walk before a crop quote.
@@ -43,8 +43,11 @@ export interface FieldStepState {
   policy: unknown;
 }
 
+// NO PAYMENT STEP, in either wizard. MicroCrop does not collect farmer premiums (blueprint
+// §4.1); the partner collects in local currency through its own channel, off-platform. Purchase
+// is the last step of onboarding, and the policy existing is what "finished" means.
 export type FieldStepId =
-  | 'register' | 'consent' | 'kyc' | 'plot' | 'walk' | 'review' | 'quote' | 'purchase' | 'payment';
+  | 'register' | 'consent' | 'kyc' | 'plot' | 'walk' | 'review' | 'quote' | 'purchase';
 
 /**
  * How many links of the prerequisite chain each crop step's action needs. The chain is
@@ -59,7 +62,6 @@ const FIELD_NEEDS: Record<FieldStepId, number> = {
   review: 4,
   quote: 4,
   purchase: 5,
-  payment: 6,
 };
 
 /**
@@ -90,7 +92,7 @@ export function fieldActionMissing(id: FieldStepId, s: FieldStepState): MissingP
  */
 export function fieldStepDone(
   id: FieldStepId,
-  s: FieldStepState & { paymentCompleted?: boolean },
+  s: FieldStepState,
   visited: (id: FieldStepId) => boolean,
 ): boolean {
   switch (id) {
@@ -102,7 +104,6 @@ export function fieldStepDone(
     case 'review': return Boolean(s.boundaryResult) && visited('review');
     case 'quote': return Boolean(s.quote || s.policy);
     case 'purchase': return Boolean(s.policy);
-    case 'payment': return Boolean(s.paymentCompleted);
   }
 }
 
@@ -116,7 +117,7 @@ export interface LivestockStepState {
   policy: unknown;
 }
 
-export type LivestockStepId = 'register' | 'consent' | 'kyc' | 'herd' | 'quote' | 'purchase' | 'payment';
+export type LivestockStepId = 'register' | 'consent' | 'kyc' | 'herd' | 'quote' | 'purchase';
 
 /** The livestock chain: pastoralist → verified → herd → quote → policy. */
 const LIVESTOCK_NEEDS: Record<LivestockStepId, number> = {
@@ -126,7 +127,6 @@ const LIVESTOCK_NEEDS: Record<LivestockStepId, number> = {
   herd: 2,
   quote: 3,
   purchase: 4,
-  payment: 5,
 };
 
 export function livestockActionMissing(
@@ -150,7 +150,7 @@ export function livestockActionMissing(
 
 export function livestockStepDone(
   id: LivestockStepId,
-  s: LivestockStepState & { paymentCompleted?: boolean },
+  s: LivestockStepState,
   visited: (id: LivestockStepId) => boolean,
 ): boolean {
   switch (id) {
@@ -160,7 +160,6 @@ export function livestockStepDone(
     case 'herd': return Boolean(s.herd);
     case 'quote': return Boolean(s.quote || s.policy);
     case 'purchase': return Boolean(s.policy);
-    case 'payment': return Boolean(s.paymentCompleted);
   }
 }
 
