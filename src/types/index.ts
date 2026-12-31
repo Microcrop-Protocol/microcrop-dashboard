@@ -1028,6 +1028,17 @@ export interface GpsTrackResponse {
     finalVertices: number;
     accuracyThreshold: number;
     avgAccuracy: number;
+    /**
+     * Fixes dropped from the end of the walk because the agent carried on past their starting
+     * point. Optional: a backend older than the smoothing fix does not send it.
+     */
+    pointsTrimmedAfterStart?: number;
+    /**
+     * Width of the moving average the server needed before the walk read as a ring that does
+     * not cross itself. 1 means none was needed and the boundary is exactly as walked; above
+     * that, the recorded area is approximate. Optional for the same reason as above.
+     */
+    smoothingWindow?: number;
   };
   overlaps: { plotId: string; plotName: string; overlapArea: number }[];
   overlapWarning: string | null;

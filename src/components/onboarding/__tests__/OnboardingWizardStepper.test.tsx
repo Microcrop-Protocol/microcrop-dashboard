@@ -24,6 +24,8 @@ const mocks = vi.hoisted(() => ({
   getCatalogue: vi.fn(),
   getMyOrganization: vi.fn(),
   getMyCapabilities: vi.fn(),
+  /** Metadata the mocked walk step reports back, so a test can vary it. */
+  boundaryMetadata: { finalVertices: 4, avgAccuracy: 3, pointsFilteredOut: 0, totalPointsReceived: 4 } as Record<string, number>,
 }));
 
 vi.mock('@/lib/api', () => ({ api: mocks }));
@@ -46,7 +48,7 @@ vi.mock('@/components/onboarding/BoundaryWalkStep', () => ({
         onClick={() =>
           onComplete({
             plot: { boundary: { type: 'Polygon', coordinates: [] }, centroidLat: -0.3, centroidLon: 36.1, areaHectares: 1 },
-            metadata: { finalVertices: 4, avgAccuracy: 3, pointsFilteredOut: 0, totalPointsReceived: 4 },
+            metadata: { ...mocks.boundaryMetadata },
           } as unknown as GpsTrackResponse)
         }
       >
@@ -159,6 +161,7 @@ async function reachPaymentStep() {
 }
 
 beforeEach(() => {
+  mocks.boundaryMetadata = { finalVertices: 4, avgAccuracy: 3, pointsFilteredOut: 0, totalPointsReceived: 4 };
   // The crop coverage steps exist only for an org that sells crop cover; Review ends the
   // visit for one that does not. These suites drive the selling flow, so they say so.
   mocks.getMyCapabilities.mockReset().mockResolvedValue({
@@ -672,5 +675,38 @@ describe('OnboardingWizard observation without coverage', () => {
 
     expect(mocks.getPolicyQuote).not.toHaveBeenCalled();
     expect(mocks.purchasePolicy).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * THE REVIEW STEP MUST NOT IMPLY A PRECISION THE WALK DID NOT HAVE.
+ *
+ * The server reports the moving-average window it needed before the walk read as a ring that
+ * does not cross itself (see microcrop-backend gps-track.service.js). Window 1 means none was
+ * needed and the boundary is exactly as walked. Above 1, the track was averaged first, and the
+ * two decimal places on the hectare figure are more confident than the measurement behind them
+ * — so the agent is told, while they are still standing on the plot and could walk it again.
+ */
+describe('the smoothing notice on the review step', () => {
+  const smoothingNotice = () => screen.queryByText(/smoothed before the boundary was drawn/i);
+
+  it('is shown when the walk had to be smoothed', async () => {
+    mocks.boundaryMetadata = { ...mocks.boundaryMetadata, smoothingWindow: 5 };
+    renderWizard();
+    await reachReviewStep();
+    expect(smoothingNotice()).toBeInTheDocument();
+  });
+
+  it('is absent when the walk needed no smoothing', async () => {
+    mocks.boundaryMetadata = { ...mocks.boundaryMetadata, smoothingWindow: 1 };
+    renderWizard();
+    await reachReviewStep();
+    expect(smoothingNotice()).not.toBeInTheDocument();
+  });
+
+  it('is absent against a backend too old to report a window', async () => {
+    renderWizard();
+    await reachReviewStep();
+    expect(smoothingNotice()).not.toBeInTheDocument();
   });
 });

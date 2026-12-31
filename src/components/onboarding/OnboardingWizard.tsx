@@ -1070,6 +1070,17 @@ export function OnboardingWizard() {
               </p>
             )}
 
+            {/* Say when the area is approximate rather than letting two decimal places imply a
+                precision the walk did not have. A window above 1 means the GPS wandered enough
+                that the track had to be averaged before it read as a boundary at all. */}
+            {(boundaryResult.metadata.smoothingWindow ?? 1) > 1 && (
+              <p className="text-sm text-muted-foreground">
+                GPS reception was uneven, so the recorded track was smoothed before the boundary
+                was drawn. The shape and area above are close, not exact. Walk it again in better
+                conditions if this plot needs a precise area.
+              </p>
+            )}
+
             {boundaryResult.overlapWarning && (
               <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-3">
                 <div className="flex gap-2 text-sm text-amber-700 dark:text-amber-300">

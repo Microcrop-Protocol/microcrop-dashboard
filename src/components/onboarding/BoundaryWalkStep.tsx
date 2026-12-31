@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import type mapboxgl from 'mapbox-gl';
 import { useMutation } from '@tanstack/react-query';
-import { Loader2, Navigation, AlertTriangle, Pause } from 'lucide-react';
+import { Loader2, Navigation, AlertTriangle, Pause, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { notifyError } from '@/lib/notify';
+import { getErrorMessage } from '@/lib/error-messages';
 import { api } from '@/lib/api';
 import type { GpsPoint, GpsTrackResponse } from '@/types';
 
@@ -19,7 +20,14 @@ interface BoundaryWalkStepProps {
   onSubmittingChange?: (pending: boolean) => void;
 }
 
-type WalkState = 'idle' | 'requesting' | 'tracking' | 'submitting';
+/**
+ * `failed` is a state of its own, not a return to `idle`. A rejected walk used to reset the
+ * step: the points were dropped, the toast said only "Something went wrong", and the agent's
+ * only option was to walk the whole plot again. Now the walk is held, the server's reason is
+ * shown in the step, and retrying the SAME points is one tap — which is all that is needed when
+ * the refusal was a timeout or any other transient failure rather than the shape of the walk.
+ */
+type WalkState = 'idle' | 'requesting' | 'tracking' | 'submitting' | 'failed';
 
 export function BoundaryWalkStep({ plotId, onComplete, onSubmittingChange }: BoundaryWalkStepProps) {
   const [walkState, setWalkState] = useState<WalkState>('idle');
@@ -27,6 +35,7 @@ export function BoundaryWalkStep({ plotId, onComplete, onSubmittingChange }: Bou
   const [lastAccuracy, setLastAccuracy] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [gpsError, setGpsError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [hasBackup, setHasBackup] = useState(false);
 
   const isMountedRef = useRef(true);
@@ -45,12 +54,21 @@ export function BoundaryWalkStep({ plotId, onComplete, onSubmittingChange }: Bou
       api.submitGpsTrack(plotId, { points, accuracyThreshold: 15 }),
     onSuccess: (result) => {
       sessionStorage.removeItem('gps-walk-backup');
+      setSubmitError(null);
       onComplete(result);
     },
     onError: (error) => {
-      walkStateRef.current = 'idle';
-      setWalkState('idle');
-      notifyError(error, "Couldn't submit the plot boundary.");
+      // Hold the walk rather than throwing it away. The points stay in pointsRef so "Try again"
+      // can resend them, and they are written to sessionStorage so even a reload can recover.
+      try {
+        sessionStorage.setItem('gps-walk-backup', JSON.stringify(pointsRef.current));
+      } catch {
+        // Storage full or unavailable — the in-memory copy is still there for Try again.
+      }
+      walkStateRef.current = 'failed';
+      setWalkState('failed');
+      setSubmitError(getErrorMessage(error, "Couldn't save the plot boundary."));
+      notifyError(error, "Couldn't save the plot boundary.");
     },
   });
 
@@ -246,9 +264,31 @@ export function BoundaryWalkStep({ plotId, onComplete, onSubmittingChange }: Bou
 
     walkStateRef.current = 'submitting';
     setWalkState('submitting');
+    setSubmitError(null);
     updateMap(points);
     submitMutation.mutate(points);
   }, [submitMutation, updateMap]);
+
+  /** Resend the walk already recorded. For a refusal that was not about the walk's shape. */
+  const retrySubmit = useCallback(() => {
+    const points = [...pointsRef.current];
+    if (points.length < 4) return;
+    walkStateRef.current = 'submitting';
+    setWalkState('submitting');
+    setSubmitError(null);
+    submitMutation.mutate(points);
+  }, [submitMutation]);
+
+  /** Discard the recorded walk and start a fresh one. */
+  const walkAgain = useCallback(() => {
+    pointsRef.current = [];
+    setPointCount(0);
+    setSubmitError(null);
+    sessionStorage.removeItem('gps-walk-backup');
+    setHasBackup(false);
+    walkStateRef.current = 'idle';
+    setWalkState('idle');
+  }, []);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -330,6 +370,32 @@ export function BoundaryWalkStep({ plotId, onComplete, onSubmittingChange }: Bou
                   }
                 }}>Restore Points</Button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {walkState === 'failed' && (
+          <div className="rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 p-4 space-y-3">
+            <div className="flex gap-2 text-sm text-red-700 dark:text-red-300">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <p className="font-medium">This walk was not saved.</p>
+                <p className="mt-1">{submitError}</p>
+                <p className="mt-2 text-red-600 dark:text-red-400">
+                  Your {pointCount} recorded points have been kept. Try again sends the same walk;
+                  walk again records a new one.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button className="sm:flex-1" onClick={retrySubmit}>
+                <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+                Try again
+              </Button>
+              <Button className="sm:flex-1" variant="outline" onClick={walkAgain}>
+                <Navigation className="mr-2 h-4 w-4" aria-hidden="true" />
+                Walk again
+              </Button>
             </div>
           </div>
         )}
